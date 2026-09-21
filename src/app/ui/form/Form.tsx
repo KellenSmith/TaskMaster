@@ -14,7 +14,17 @@ import {
     Typography,
     useTheme,
 } from "@mui/material";
-import { useState, FC, useTransition, FormEvent, useMemo, ReactNode } from "react";
+import {
+    useState,
+    FC,
+    useTransition,
+    FormEvent,
+    useMemo,
+    ReactNode,
+    useRef,
+    useContext,
+    useEffect,
+} from "react";
 import {
     FieldLabels,
     RenderedFields,
@@ -43,6 +53,17 @@ import { upload } from "@vercel/blob/client";
 import LocalizedDateTimePicker from "./LocalizedDateTimePicker";
 import { localTimeZone } from "../../context/LocalizationContext";
 import { useRouter } from "next/navigation";
+import { FormDirtyContext } from "./FormDialog";
+
+// Stable string of every submittable value, for change detection.
+// Files compare by name and size rather than identity.
+const serializeFormData = (form: HTMLFormElement): string =>
+    [...new FormData(form).entries()]
+        .map(
+            ([key, value]) =>
+                `${key}=${value instanceof File ? `${value.name}:${value.size}` : value}`,
+        )
+        .join("&");
 
 interface FormProps {
     name: string;
@@ -103,6 +124,28 @@ const Form: FC<FormProps> = ({
         [name, customRequiredFields],
     );
     const router = useRouter();
+
+    // Dirty tracking for FormDialog. Snapshot the values when editing starts and
+    // diff on demand. Comparing FormData covers every field type, including the
+    // hidden inputs that Autocomplete, the date pickers and the rich text editor
+    // set programmatically without firing input events.
+    const formRef = useRef<HTMLFormElement>(null);
+    const snapshotRef = useRef<string | null>(null);
+    const dirtyContext = useContext(FormDirtyContext);
+
+    useEffect(() => {
+        if (editMode && formRef.current) snapshotRef.current = serializeFormData(formRef.current);
+    }, [editMode]);
+
+    const isDirty = () =>
+        editMode &&
+        snapshotRef.current !== null &&
+        !!formRef.current &&
+        serializeFormData(formRef.current) !== snapshotRef.current;
+    // Registered once; reads the latest closure through the ref
+    const isDirtyRef = useRef(isDirty);
+    isDirtyRef.current = isDirty;
+    useEffect(() => dirtyContext?.register(() => isDirtyRef.current()), [dirtyContext]);
 
     const uploadFileAndGetUrl = async (file: File): Promise<string> => {
         // ✅ SECURITY: Client-side file validation
@@ -217,6 +260,8 @@ const Form: FC<FormProps> = ({
             if (!parsedFieldValues) return;
             try {
                 const submitResult = await action(formDataWithFileUrls);
+                // What was just saved is the new baseline
+                if (formRef.current) snapshotRef.current = serializeFormData(formRef.current);
                 if (onSuccess) onSuccess(submitResult);
                 else addNotification(submitResult, "success");
                 if (!(editable && !readOnly)) setEditMode(false);
@@ -356,7 +401,12 @@ const Form: FC<FormProps> = ({
     };
 
     return (
-        <Card component="form" onSubmit={submitForm} sx={{ overflowY: "auto", width: "100%" }}>
+        <Card
+            component="form"
+            ref={formRef}
+            onSubmit={submitForm}
+            sx={{ overflowY: "auto", width: "100%" }}
+        >
             {editable && (
                 <Stack
                     direction="row"
