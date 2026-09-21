@@ -1,13 +1,18 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Form from "./Form";
 import GlobalConstants from "../../GlobalConstants";
 import { useNotificationContext } from "../../context/NotificationContext";
 import { useRouter } from "next/navigation";
+import { upload } from "@vercel/blob/client";
+import z from "zod";
 
 vi.mock("../../context/NotificationContext", () => ({
     useNotificationContext: vi.fn(),
+}));
+vi.mock("@vercel/blob/client", () => ({
+    upload: vi.fn(),
 }));
 
 const addNotificationMock = vi.fn();
@@ -132,5 +137,115 @@ describe("Form submit confirmation", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(action).not.toHaveBeenCalled();
         expect(screen.getByRole("textbox", { name: /nickname/i })).toHaveValue("Johnny");
+    });
+});
+
+describe("Form file uploads", () => {
+    const BLOB_URL = "https://blob.example/form-under-test/logo.png";
+
+    const renderUploadForm = (props: Partial<React.ComponentProps<typeof Form>> = {}) =>
+        renderForm({
+            customIncludedFields: [GlobalConstants.NICKNAME, GlobalConstants.IMAGE_URL],
+            ...props,
+        });
+
+    // jsdom's FormData reads a file input's selection from jsdom's internal object,
+    // which userEvent.upload never reaches (it redefines `files` on the DOM wrapper).
+    // Push the file into that internal list so `new FormData(form)` sees it.
+    const jsdomImpl = (wrapper: object) => {
+        const implSymbol = Object.getOwnPropertySymbols(wrapper).find(
+            (symbol) => symbol.description === "impl",
+        );
+        if (!implSymbol) throw new Error("Not a jsdom wrapper object");
+        return (wrapper as any)[implSymbol];
+    };
+
+    const chooseFile = () => {
+        const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+        const file = new File(["png"], "logo.png", { type: "image/png" });
+        jsdomImpl(input).files.push(jsdomImpl(file));
+        fireEvent.change(input);
+    };
+
+    beforeEach(() => {
+        addNotificationMock.mockClear();
+        vi.mocked(upload).mockReset();
+        vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), refresh: vi.fn() } as any);
+        vi.mocked(useNotificationContext).mockReturnValue({
+            addNotification: addNotificationMock,
+        } as any);
+    });
+
+    it("validates the other fields before uploading anything", async () => {
+        const action = vi.fn(async () => SUCCESS_MESSAGE);
+        renderUploadForm({
+            action,
+            // "Johnny" is too short, so validation fails on a field unrelated to the file
+            validationSchema: z.object({ [GlobalConstants.NICKNAME]: z.string().min(10) }),
+        });
+        chooseFile();
+
+        await submit();
+
+        expect(await screen.findByText(/Error in field Nickname/)).toBeInTheDocument();
+        expect(upload).not.toHaveBeenCalled();
+        expect(action).not.toHaveBeenCalled();
+    });
+
+    it("uploads the chosen file and hands its URL to the action", async () => {
+        vi.mocked(upload).mockResolvedValue({ url: BLOB_URL } as any);
+        let submitted: FormData | null = null;
+        const action = vi.fn(async (formData: FormData) => {
+            submitted = formData;
+            return SUCCESS_MESSAGE;
+        });
+        renderUploadForm({
+            action,
+            validationSchema: z.object({
+                [GlobalConstants.NICKNAME]: z.string(),
+                [GlobalConstants.IMAGE_URL]: z.url().optional(),
+            }),
+        });
+        chooseFile();
+
+        await submit();
+
+        await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+        expect(upload).toHaveBeenCalledTimes(1);
+        expect(submitted!.get(GlobalConstants.IMAGE_URL)).toBe(BLOB_URL);
+    });
+
+    it("reports a failed upload once, abandons the submit and allows a retry", async () => {
+        vi.mocked(upload).mockRejectedValue(new Error("quota exceeded"));
+        const action = vi.fn(async () => SUCCESS_MESSAGE);
+        renderUploadForm({ action });
+        chooseFile();
+
+        await submit();
+
+        await waitFor(() =>
+            expect(addNotificationMock).toHaveBeenCalledWith(
+                "File upload failed: quota exceeded",
+                "error",
+            ),
+        );
+        expect(addNotificationMock).toHaveBeenCalledTimes(1);
+        expect(action).not.toHaveBeenCalled();
+        expect(screen.getByRole("button", { name: "Submit" })).toBeEnabled();
+        expect(screen.getByRole("textbox", { name: /nickname/i })).toHaveValue("Johnny");
+    });
+
+    it("hands the upload failure to onError when provided", async () => {
+        vi.mocked(upload).mockRejectedValue(new Error("quota exceeded"));
+        const onError = vi.fn();
+        renderUploadForm({ onError });
+        chooseFile();
+
+        await submit();
+
+        await waitFor(() =>
+            expect(onError).toHaveBeenCalledWith("File upload failed: quota exceeded"),
+        );
+        expect(addNotificationMock).not.toHaveBeenCalled();
     });
 });

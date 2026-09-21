@@ -114,6 +114,34 @@ const LanguageTranslations = {
         [Language.english]: "Error in field",
         [Language.swedish]: "Fel i fältet",
     },
+    unknownValidationError: {
+        [Language.english]: "The form could not be validated",
+        [Language.swedish]: "Formuläret kunde inte valideras",
+    },
+    formActionUnavailable: {
+        [Language.english]: "The form could not be submitted. Please try again.",
+        [Language.swedish]: "Formuläret kunde inte skickas. Försök igen.",
+    },
+    fileUploadFailed: {
+        [Language.english]: "File upload failed",
+        [Language.swedish]: "Filuppladdningen misslyckades",
+    },
+    fileTooLarge: {
+        [Language.english]: (maxMb: number) => `The file is too large. Maximum size is ${maxMb} MB`,
+        [Language.swedish]: (maxMb: number) =>
+            `Filen är för stor. Största tillåtna storlek är ${maxMb} MB`,
+    },
+    fileTypeNotAllowed: {
+        [Language.english]: (allowed: string) => `File type not allowed. Allowed types: ${allowed}`,
+        [Language.swedish]: (allowed: string) =>
+            `Filtypen är inte tillåten. Tillåtna typer: ${allowed}`,
+    },
+    fileExtensionNotAllowed: {
+        [Language.english]: (allowed: string) =>
+            `File extension not allowed. Allowed extensions: ${allowed}`,
+        [Language.swedish]: (allowed: string) =>
+            `Filändelsen är inte tillåten. Tillåtna filändelser: ${allowed}`,
+    },
     confirm: {
         [Language.english]: "Confirm",
         [Language.swedish]: "Bekräfta",

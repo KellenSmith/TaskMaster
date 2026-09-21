@@ -168,13 +168,15 @@ const Form: FC<FormProps> = ({
         // Validate file size
         if (file.size > maxSize) {
             throw new Error(
-                `File size too large. Maximum size is ${Math.round(maxSize / 1024 / 1024)}MB`,
+                LanguageTranslations.fileTooLarge[language](Math.round(maxSize / 1024 / 1024)),
             );
         }
 
         // Validate file type
         if (!allowedTypes.includes(file.type)) {
-            throw new Error(`File type not allowed. Allowed types: ${allowedTypes.join(", ")}`);
+            throw new Error(
+                LanguageTranslations.fileTypeNotAllowed[language](allowedTypes.join(", ")),
+            );
         }
 
         // Validate file extension
@@ -182,7 +184,9 @@ const Form: FC<FormProps> = ({
         const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
         if (!extension || !allowedExtensions.includes(extension)) {
             throw new Error(
-                `File extension not allowed. Allowed extensions: ${allowedExtensions.join(", ")}`,
+                LanguageTranslations.fileExtensionNotAllowed[language](
+                    allowedExtensions.join(", "),
+                ),
             );
         }
 
@@ -206,30 +210,42 @@ const Form: FC<FormProps> = ({
         return newBlob.url;
     };
 
-    const uploadFiles = async (formData: FormData): Promise<FormData | null> => {
-        try {
-            // Use a copy of the keys to avoid iterator issues when modifying FormData
-            for (const fieldId of [...formData.keys()]) {
-                if (!fileUploadFields.includes(fieldId)) continue;
-                const file = formData.get(fieldId) as File;
-                if (!file?.name || file.size === 0) {
-                    // Remove empty file entries to avoid overwriting existing data with empty values
-                    formData.delete(fieldId);
-                    continue;
-                }
-                const newBlobUrl = await uploadFileAndGetUrl(file);
-                formData.set(fieldId, newBlobUrl);
+    // Replaces each chosen file with its uploaded URL. Throws with a localized
+    // message; the caller reports it, so nothing is toasted from here.
+    const uploadFiles = async (formData: FormData): Promise<FormData> => {
+        // Use a copy of the keys to avoid iterator issues when modifying FormData
+        for (const fieldId of [...formData.keys()]) {
+            if (!fileUploadFields.includes(fieldId)) continue;
+            const file = formData.get(fieldId) as File;
+            if (!file?.name || file.size === 0) {
+                // Remove empty file entries to avoid overwriting existing data with empty values
+                formData.delete(fieldId);
+                continue;
             }
-            return formData;
-        } catch (error) {
-            if (error instanceof Error)
-                addNotification("File upload failed: " + error.message, "error");
-            throw error;
+            try {
+                formData.set(fieldId, await uploadFileAndGetUrl(file));
+            } catch (error) {
+                const detail = error instanceof Error ? `: ${error.message}` : "";
+                throw new Error(`${LanguageTranslations.fileUploadFailed[language]}${detail}`, {
+                    cause: error,
+                });
+            }
         }
+        return formData;
+    };
+
+    // Validation runs before upload, while file fields still hold a File rather than
+    // the URL the schema expects. Drop those entries; the files themselves are checked
+    // by uploadFileAndGetUrl and the URL is re-validated on the server.
+    const withoutFiles = (formData: FormData): FormData => {
+        const copy = new FormData();
+        for (const [key, value] of formData.entries())
+            if (!(value instanceof File)) copy.append(key, value);
+        return copy;
     };
 
     const validateFormData = (formData: FormData): z.infer<typeof validationSchema> | null => {
-        const formDataObject = Object.fromEntries(formData);
+        const formDataObject = Object.fromEntries(withoutFiles(formData));
         if (!validationSchema) return formDataObject;
         try {
             const parsedFieldValues = validationSchema.parse(formDataObject);
@@ -244,7 +260,7 @@ const Form: FC<FormProps> = ({
                     setValidationError(
                         `${LanguageTranslations.errorInField[language]} ${FieldLabels[errorField as string][language]}: ${errorMessage}`,
                     );
-                } else setValidationError("Unknown validation error");
+                } else setValidationError(LanguageTranslations.unknownValidationError[language]);
             }
             return null;
         }
@@ -255,7 +271,7 @@ const Form: FC<FormProps> = ({
 
         // Ensure action is available before proceeding
         if (!action || typeof action !== "function") {
-            addNotification("Form action is not available. Please try again.", "error");
+            addNotification(LanguageTranslations.formActionUnavailable[language], "error");
             return;
         }
 
@@ -274,11 +290,11 @@ const Form: FC<FormProps> = ({
     const runSubmit = (formData: FormData) => {
         if (!action) return;
         startTransition(async () => {
-            const formDataWithFileUrls = await uploadFiles(formData);
-            if (!formDataWithFileUrls) return;
-            const parsedFieldValues = validateFormData(formDataWithFileUrls);
-            if (!parsedFieldValues) return;
+            // Validate first: a typo in another field should not cost the user the
+            // upload wait, nor leave an orphaned blob in storage
+            if (!validateFormData(formData)) return;
             try {
+                const formDataWithFileUrls = await uploadFiles(formData);
                 const submitResult = await action(formDataWithFileUrls);
                 // What was just saved is the new baseline
                 if (formRef.current) snapshotRef.current = serializeFormData(formRef.current);
