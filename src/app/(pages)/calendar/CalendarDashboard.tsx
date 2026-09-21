@@ -54,6 +54,7 @@ const CalendarDashboard: FC<CalendarDashboardProps> = ({ eventsPromise, location
 
         try {
             await createEvent(formData);
+            setCreateOpen(false);
             return GlobalLanguageTranslations.successfulSave[language];
         } catch (error) {
             allowRedirectException(error);

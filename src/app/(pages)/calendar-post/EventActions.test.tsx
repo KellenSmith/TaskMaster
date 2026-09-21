@@ -445,6 +445,8 @@ describe("EventActions", () => {
         await waitFor(() =>
             expect(cloneEvent).toHaveBeenCalledWith("event-1", expect.any(FormData)),
         );
+        // Left open, a second Save would clone the event again
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
     it("shows failed save error when edit form submit fails", async () => {
