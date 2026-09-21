@@ -449,6 +449,23 @@ describe("EventActions", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
+    it("shows failed save error and keeps the dialog open when clone fails", async () => {
+        vi.mocked(cloneEvent).mockRejectedValue(new Error("db exploded") as never);
+
+        await renderEventActions(buildCompleteEventOverrides());
+        await openActionMenu();
+        await userEvent.click(screen.getByRole("button", { name: "Clone event" }));
+
+        const dialog = screen.getByRole("dialog");
+        fireEvent.submit(dialog.querySelector("form") as HTMLFormElement);
+
+        await waitFor(() => expect(cloneEvent).toHaveBeenCalledTimes(1));
+        // Localized message, not the raw server error
+        expect(await screen.findByText("Failed to save")).toBeInTheDocument();
+        expect(screen.queryByText("db exploded")).not.toBeInTheDocument();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
     it("shows failed save error when edit form submit fails", async () => {
         vi.mocked(isUserHost).mockReturnValue(true);
         vi.mocked(updateEvent).mockRejectedValue(new Error("update failed") as never);

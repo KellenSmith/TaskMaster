@@ -133,10 +133,14 @@ const EventActions: FC<IEventActions> = ({ eventPromise, locationsPromise, event
     };
 
     const cloneAction = async (formData: FormData) => {
-        await cloneEvent(event.id, formData);
-        // Left open, a second Save would clone again
-        setIsCloneEventDialogOpen(false);
-        return GlobalLanguageTranslations.successfulSave[language];
+        try {
+            await cloneEvent(event.id, formData);
+            // Left open, a second Save would clone again
+            setIsCloneEventDialogOpen(false);
+            return GlobalLanguageTranslations.successfulSave[language];
+        } catch {
+            throw new Error(GlobalLanguageTranslations.failedSave[language]);
+        }
     };
 
     const printParticipantList = async () => {
