@@ -10,11 +10,15 @@ import { Dayjs } from "dayjs";
 interface LocalizedDatePickerProps {
     fieldId: string;
     required?: boolean;
+    error?: boolean;
+    helperText?: string;
 }
 
 const LocalizedDateTimePicker = ({
     fieldId,
     required,
+    error,
+    helperText,
     ...props
 }: LocalizedDatePickerProps & DateTimePickerProps) => {
     const { defaultValue, disabled, onChange, slotProps, ...dateTimePickerProps } = props;
@@ -51,6 +55,8 @@ const LocalizedDateTimePicker = ({
                     textField: {
                         ...slotProps?.textField,
                         required: required,
+                        // Only override when set, so the picker's own invalid-date state still shows
+                        ...(error && { error: true, helperText }),
                     },
                     // TODO: Implement translation for action buttons
                     actionBar: {

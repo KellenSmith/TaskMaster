@@ -33,6 +33,10 @@ const LanguageTranslations = {
         [Language.english]: "Failed to blacklist member",
         [Language.swedish]: "Kunde inte svartlista medlem",
     },
+    noChosenUser: {
+        [Language.english]: "No member chosen",
+        [Language.swedish]: "Ingen medlem vald",
+    },
     deleteBlacklistEntry: {
         [Language.english]: "Delete blacklist entry",
         [Language.swedish]: "Ta bort svartlistning",

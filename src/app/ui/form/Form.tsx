@@ -7,7 +7,9 @@ import {
     Checkbox,
     CircularProgress,
     Divider,
+    FormControl,
     FormControlLabel,
+    FormHelperText,
     IconButton,
     Stack,
     TextField,
@@ -43,7 +45,7 @@ import FileUploadField from "./FileUploadField";
 import RichTextField from "./RichTextField";
 import AutocompleteWrapper, { CustomOptionProps } from "./AutocompleteWrapper";
 import { useNotificationContext } from "../../context/NotificationContext";
-import z, { ZodType, ZodError } from "zod";
+import z, { ZodType } from "zod";
 import { allowRedirectException, formatPrice } from "../utils";
 import dayjs, { Dayjs } from "dayjs";
 import { useUserContext } from "../../context/UserContext";
@@ -113,7 +115,10 @@ const Form: FC<FormProps> = ({
 }) => {
     const theme = useTheme();
     const { language } = useUserContext();
+    // Issues that could not be anchored to a rendered field
     const [validationError, setValidationError] = useState<string | null>(null);
+    // First issue per field, shown as that field's helper text
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
     // Submission parked while the confirmation dialog is open
     const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
     const [isPending, startTransition] = useTransition();
@@ -247,23 +252,43 @@ const Form: FC<FormProps> = ({
     const validateFormData = (formData: FormData): z.infer<typeof validationSchema> | null => {
         const formDataObject = Object.fromEntries(withoutFiles(formData));
         if (!validationSchema) return formDataObject;
-        try {
-            const parsedFieldValues = validationSchema.parse(formDataObject);
+        const result = validationSchema.safeParse(formDataObject);
+        if (result.success) {
+            setFieldErrors({});
             setValidationError(null);
-            return parsedFieldValues;
-        } catch (error) {
-            if (error instanceof ZodError) {
-                const zodIssues = error.issues;
-                if (zodIssues.length > 0) {
-                    const errorField = zodIssues[0]?.path[0];
-                    const errorMessage = error.issues[0]?.message;
-                    setValidationError(
-                        `${LanguageTranslations.errorInField[language]} ${FieldLabels[errorField as string][language]}: ${errorMessage}`,
-                    );
-                } else setValidationError(LanguageTranslations.unknownValidationError[language]);
-            }
-            return null;
+            return result.data;
         }
+
+        // Anchor each issue to its field. Issues on something that is not rendered
+        // (a form-level refine, a field outside renderedFields) fall back to a summary line.
+        const nextFieldErrors: Record<string, string> = {};
+        const unanchored: string[] = [];
+        for (const issue of result.error.issues) {
+            const fieldId = issue.path.length > 0 ? String(issue.path[0]) : null;
+            if (fieldId && renderedFields.includes(fieldId)) {
+                nextFieldErrors[fieldId] ??= issue.message;
+                continue;
+            }
+            const label = fieldId ? (FieldLabels[fieldId]?.[language] as string) : undefined;
+            unanchored.push(
+                label
+                    ? `${LanguageTranslations.errorInField[language]} ${label}: ${issue.message}`
+                    : issue.message,
+            );
+        }
+        setFieldErrors(nextFieldErrors);
+        if (unanchored.length > 0) setValidationError(unanchored.join(". "));
+        else if (Object.keys(nextFieldErrors).length === 0)
+            setValidationError(LanguageTranslations.unknownValidationError[language]);
+        else setValidationError(null);
+
+        // On a long form the failing field may be off-screen from the submit button
+        const firstErrorField = Object.keys(nextFieldErrors)[0];
+        if (firstErrorField)
+            formRef.current
+                ?.querySelector(`[data-field-id="${firstErrorField}"]`)
+                ?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+        return null;
     };
 
     const submitForm = async (event: FormEvent<HTMLFormElement>) => {
@@ -350,6 +375,8 @@ const Form: FC<FormProps> = ({
                     customReadOnlyFields={customReadOnlyFields}
                     customOptions={customOptions[fieldId]}
                     required={requiredFields.includes(fieldId)}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
@@ -362,25 +389,32 @@ const Form: FC<FormProps> = ({
                     label={FieldLabels[fieldId][language] as string}
                     defaultValue={getDefaultValue(fieldId) as Dayjs}
                     required={requiredFields.includes(fieldId)}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
         if (checkboxFields.includes(fieldId))
             return (
-                <FormControlLabel
-                    key={getFieldCompKey(fieldId)}
-                    required={requiredFields.includes(fieldId)}
-                    control={
-                        <Checkbox
-                            name={fieldId}
-                            disabled={!editMode || customReadOnlyFields.includes(fieldId)}
-                            defaultChecked={(getDefaultValue(fieldId) as boolean) || false}
-                        />
-                    }
-                    label={
-                        customCheckboxLabels[fieldId] ?? (FieldLabels[fieldId][language] as string)
-                    }
-                />
+                <FormControl key={getFieldCompKey(fieldId)} error={!!fieldErrors[fieldId]}>
+                    <FormControlLabel
+                        required={requiredFields.includes(fieldId)}
+                        control={
+                            <Checkbox
+                                name={fieldId}
+                                disabled={!editMode || customReadOnlyFields.includes(fieldId)}
+                                defaultChecked={(getDefaultValue(fieldId) as boolean) || false}
+                            />
+                        }
+                        label={
+                            customCheckboxLabels[fieldId] ??
+                            (FieldLabels[fieldId][language] as string)
+                        }
+                    />
+                    {fieldErrors[fieldId] && (
+                        <FormHelperText>{fieldErrors[fieldId]}</FormHelperText>
+                    )}
+                </FormControl>
             );
         if (richTextFields.includes(fieldId)) {
             return (
@@ -389,6 +423,8 @@ const Form: FC<FormProps> = ({
                     fieldId={fieldId}
                     editMode={editMode || customReadOnlyFields.includes(fieldId)}
                     defaultValue={(defaultValues?.[fieldId] as string) || ""}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
@@ -400,6 +436,8 @@ const Form: FC<FormProps> = ({
                     fieldId={fieldId}
                     editMode={editMode}
                     customReadOnlyFields={customReadOnlyFields}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
@@ -412,6 +450,8 @@ const Form: FC<FormProps> = ({
                 defaultValue={getDefaultValue(fieldId)}
                 required={requiredFields.includes(fieldId)}
                 multiline={multiLineTextFields.includes(fieldId)}
+                error={!!fieldErrors[fieldId]}
+                helperText={fieldErrors[fieldId]}
             />
         );
     };
@@ -474,7 +514,7 @@ const Form: FC<FormProps> = ({
                 <CardContent sx={{ display: "flex", flexDirection: "column", rowGap: 2 }}>
                     <Stack spacing={2}>
                         {renderedFields.map((fieldId) => (
-                            <Stack key={fieldId}>
+                            <Stack key={fieldId} data-field-id={fieldId}>
                                 {getInfoTextComp(fieldId)}
                                 {getFieldComp(fieldId)}
                             </Stack>

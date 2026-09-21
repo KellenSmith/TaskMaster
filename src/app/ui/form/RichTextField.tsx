@@ -1,4 +1,5 @@
 import { FC, useRef, useState } from "react";
+import { FormHelperText } from "@mui/material";
 import {
     LinkBubbleMenu,
     RichTextEditor,
@@ -14,12 +15,16 @@ interface RichTextFieldProps {
     fieldId?: string;
     editMode?: boolean;
     defaultValue?: string | null;
+    error?: boolean;
+    helperText?: string;
 }
 
 const RichTextField: FC<RichTextFieldProps> = ({
     fieldId,
     editMode = false,
     defaultValue = "",
+    error,
+    helperText,
 }) => {
     const { language } = useUserContext();
     const extensions = useExtensions();
@@ -57,6 +62,7 @@ const RichTextField: FC<RichTextFieldProps> = ({
                     />
                 </div>
             )}
+            {helperText && <FormHelperText error={error}>{helperText}</FormHelperText>}
         </>
     );
 };

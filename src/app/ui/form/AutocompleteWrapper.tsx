@@ -21,6 +21,8 @@ interface AutocompleteWrapperProps {
     customOptions?: CustomOptionProps[];
     required?: boolean;
     customMultiple?: boolean;
+    error?: boolean;
+    helperText?: string;
 }
 
 const AutocompleteWrapper: FC<AutocompleteWrapperProps> = ({
@@ -32,6 +34,8 @@ const AutocompleteWrapper: FC<AutocompleteWrapperProps> = ({
     customOptions,
     required,
     customMultiple,
+    error,
+    helperText,
 }) => {
     const { language } = useUserContext();
     const multiple = useMemo(
@@ -84,7 +88,13 @@ const AutocompleteWrapper: FC<AutocompleteWrapperProps> = ({
                 value={selectedOption}
                 onChange={(_event, newValue) => setSelectedOption(newValue)}
                 renderInput={(params) => (
-                    <TextField {...params} label={label} required={required} />
+                    <TextField
+                        {...params}
+                        label={label}
+                        required={required}
+                        error={error}
+                        helperText={helperText}
+                    />
                 )}
                 options={options as CustomOptionProps[]}
                 filterOptions={(opts, params) => {

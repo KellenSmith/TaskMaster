@@ -181,13 +181,15 @@ describe("Form file uploads", () => {
         renderUploadForm({
             action,
             // "Johnny" is too short, so validation fails on a field unrelated to the file
-            validationSchema: z.object({ [GlobalConstants.NICKNAME]: z.string().min(10) }),
+            validationSchema: z.object({
+                [GlobalConstants.NICKNAME]: z.string().min(10, "Too short"),
+            }),
         });
         chooseFile();
 
         await submit();
 
-        expect(await screen.findByText(/Error in field Nickname/)).toBeInTheDocument();
+        expect(await screen.findByText("Too short")).toBeInTheDocument();
         expect(upload).not.toHaveBeenCalled();
         expect(action).not.toHaveBeenCalled();
     });
@@ -247,5 +249,69 @@ describe("Form file uploads", () => {
             expect(onError).toHaveBeenCalledWith("File upload failed: quota exceeded"),
         );
         expect(addNotificationMock).not.toHaveBeenCalled();
+    });
+});
+
+describe("Form client validation", () => {
+    const nicknameField = () => screen.getByRole("textbox", { name: /nickname/i });
+
+    beforeEach(() => {
+        addNotificationMock.mockClear();
+        vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), refresh: vi.fn() } as any);
+        vi.mocked(useNotificationContext).mockReturnValue({
+            addNotification: addNotificationMock,
+        } as any);
+    });
+
+    it("anchors the issue to its field instead of a summary line", async () => {
+        const action = vi.fn(async () => SUCCESS_MESSAGE);
+        renderForm({
+            action,
+            validationSchema: z.object({
+                [GlobalConstants.NICKNAME]: z.string().min(10, "Too short"),
+            }),
+        });
+
+        await submit();
+
+        expect(await screen.findByText("Too short")).toBeInTheDocument();
+        expect(nicknameField()).toBeInvalid();
+        expect(nicknameField()).toHaveAccessibleDescription("Too short");
+        expect(screen.queryByText(/Error in field/)).not.toBeInTheDocument();
+        expect(action).not.toHaveBeenCalled();
+    });
+
+    it("keeps a summary line for issues that have no rendered field", async () => {
+        renderForm({
+            validationSchema: z
+                .object({ [GlobalConstants.NICKNAME]: z.string() })
+                .refine(() => false, { message: "Whole form rejected" }),
+        });
+
+        await submit();
+
+        expect(await screen.findByText("Whole form rejected")).toBeInTheDocument();
+        expect(nicknameField()).not.toBeInvalid();
+    });
+
+    it("clears the field error once the corrected form validates", async () => {
+        const action = vi.fn(async () => SUCCESS_MESSAGE);
+        renderForm({
+            action,
+            editable: true,
+            validationSchema: z.object({
+                [GlobalConstants.NICKNAME]: z.string().min(10, "Too short"),
+            }),
+        });
+
+        await submit();
+        expect(await screen.findByText("Too short")).toBeInTheDocument();
+
+        await userEvent.type(nicknameField(), " Appleseed");
+        await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+        await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+        expect(screen.queryByText("Too short")).not.toBeInTheDocument();
+        expect(nicknameField()).not.toBeInvalid();
     });
 });

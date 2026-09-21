@@ -114,8 +114,9 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
     };
 
     const upsertUserBlacklistEntryAction = async (formData: FormData) => {
+        // Returning from a Form action reads as success, so a missing user must throw
+        if (!editBlacklistEntryUser) throw new Error(LanguageTranslations.noChosenUser[language]);
         try {
-            if (!editBlacklistEntryUser) return "No chosen user";
             await upsertUserBlacklistEntry(editBlacklistEntryUser.id, formData);
             setEditBlacklistEntryUser(null);
             router.refresh();
