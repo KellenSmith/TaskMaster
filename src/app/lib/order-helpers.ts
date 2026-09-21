@@ -7,6 +7,52 @@ import GlobalConstants from "../GlobalConstants";
 import { processOrderItems } from "./order-item-helpers";
 import { connection } from "next/server";
 
+/**
+ * Selection for a shipped order as passed to the order confirmation email.
+ * Ticket products carry the event and the buyer's own participant row so the
+ * receipt can embed a QR code per ticket.
+ */
+export const getShippedOrderSelect = (userId: string) =>
+    ({
+        id: true,
+        status: true,
+        total_amount: true,
+        payment_request_id: true,
+        payee_ref: true,
+        user: { select: { email: true } },
+        order_items: {
+            include: {
+                product: {
+                    select: {
+                        name: true,
+                        description: true,
+                        ticket: {
+                            select: {
+                                event: {
+                                    select: {
+                                        id: true,
+                                        title: true,
+                                        start_time: true,
+                                        end_time: true,
+                                        location: { select: { name: true } },
+                                    },
+                                },
+                                event_participants: {
+                                    where: { user_id: userId },
+                                    select: { id: true },
+                                },
+                            },
+                        },
+                    },
+                },
+            },
+        },
+    }) satisfies Prisma.OrderSelect;
+
+export type ShippedOrder = Prisma.OrderGetPayload<{
+    select: ReturnType<typeof getShippedOrderSelect>;
+}>;
+
 export const progressOrder = async (
     order: Prisma.OrderGetPayload<{
         include: {
@@ -68,21 +114,12 @@ const paidOrderToShipped = async (
     await connection();
     const updatedOrder = await prisma.$transaction(
         async (tx: TransactionClient) => {
+            // Throws if the order has no user, so user_id is set below
             await processOrderItems(tx, order);
             return await tx.order.update({
                 where: { id: order.id },
                 data: { status: OrderStatus.shipped },
-                select: {
-                    id: true,
-                    status: true,
-                    total_amount: true,
-                    payment_request_id: true,
-                    payee_ref: true,
-                    user: { select: { email: true } },
-                    order_items: {
-                        include: { product: { select: { name: true, description: true } } },
-                    },
-                },
+                select: getShippedOrderSelect(order.user_id as string),
             });
         },
         {

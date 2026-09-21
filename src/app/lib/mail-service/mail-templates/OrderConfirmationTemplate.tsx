@@ -1,23 +1,62 @@
 import { Button, Text } from "@react-email/components";
 import MailTemplate from "./MailTemplate";
+import MailQrCode from "./MailQrCode";
 import { FC } from "react";
-import { formatPrice } from "../../../ui/utils";
-import { Prisma } from "../../../../prisma/generated/client";
+import { formatPrice, formatUtcDateToTimezone } from "../../../ui/utils";
 import mailTheme from "../mail-theme";
 import { getAbsoluteUrl } from "../../utils";
 import GlobalConstants from "../../../GlobalConstants";
+import type { ShippedOrder } from "../../order-helpers";
 
-interface IOrderConfirmationTemplateProps {
-    order: Prisma.OrderGetPayload<{
-        select: {
-            id: true;
-            total_amount: true;
-            order_items: { include: { product: { select: { name: true; description: true } } } };
-        };
-    }>;
+/** Content-ID of the QR code attachment for a purchased ticket */
+export const getTicketQrCid = (eventParticipantId: string): string =>
+    `ticket-qr-${eventParticipantId}`;
+
+/** URL encoded in a ticket QR code; must match `/api/ticket-qrcode` */
+export const getTicketUrl = (eventParticipantId: string): string =>
+    getAbsoluteUrl([GlobalConstants.TICKET], { eventParticipantId });
+
+/** The subset of a shipped order the receipt email needs */
+export type OrderConfirmationOrder = Pick<
+    ShippedOrder,
+    "id" | "total_amount" | "user" | "order_items"
+>;
+
+type OrderTicket = NonNullable<ShippedOrder["order_items"][number]["product"]["ticket"]>;
+
+export interface OrderTicketParticipant {
+    id: string;
+    event: OrderTicket["event"];
 }
 
-const OrderConfirmationTemplate: FC<IOrderConfirmationTemplateProps> = ({ order }) => {
+/** The buyer's participant row for every ticket product in the order */
+export const getOrderTicketParticipants = (
+    order: OrderConfirmationOrder,
+): OrderTicketParticipant[] =>
+    order.order_items.flatMap((item) => {
+        const ticket = item.product.ticket;
+        if (!ticket) return [];
+        return ticket.event_participants.map((participant) => ({
+            id: participant.id,
+            event: ticket.event,
+        }));
+    });
+
+interface IOrderConfirmationTemplateProps {
+    order: OrderConfirmationOrder;
+    /**
+     * Whether ticket QR codes are embedded. Requires a `createQrCodeAttachment`
+     * per ticket with cid `getTicketQrCid(participantId)` passed to `sendMail`.
+     */
+    showTicketQrCodes?: boolean;
+}
+
+const OrderConfirmationTemplate: FC<IOrderConfirmationTemplateProps> = ({
+    order,
+    showTicketQrCodes = true,
+}) => {
+    const ticketParticipants = getOrderTicketParticipants(order);
+
     return (
         <MailTemplate>
             <Text>{`Your order has been completed successfully!`}</Text>
@@ -39,6 +78,49 @@ const OrderConfirmationTemplate: FC<IOrderConfirmationTemplateProps> = ({ order 
             <Text style={{ fontWeight: "bold", marginTop: "20px" }}>
                 Total: {formatPrice(order.total_amount)} SEK
             </Text>
+            {ticketParticipants.length > 0 && (
+                <>
+                    <Text style={{ fontWeight: "bold", marginTop: "20px" }}>Your tickets</Text>
+                    <Text>
+                        Show the QR code at the door. You can also open it from your dashboard.
+                    </Text>
+                    {ticketParticipants.map((participant) => (
+                        <div
+                            key={participant.id}
+                            style={{
+                                marginTop: "20px",
+                                padding: "16px",
+                                backgroundColor: "#ffffff",
+                                textAlign: "center",
+                            }}
+                        >
+                            <Text style={{ fontWeight: "bold", color: "#000000" }}>
+                                {participant.event.title}
+                            </Text>
+                            <Text style={{ color: "#000000" }}>
+                                {`${formatUtcDateToTimezone(participant.event.start_time)} - ${formatUtcDateToTimezone(participant.event.end_time)}`}
+                            </Text>
+                            {participant.event.location?.name && (
+                                <Text style={{ color: "#000000" }}>
+                                    {participant.event.location.name}
+                                </Text>
+                            )}
+                            {showTicketQrCodes && (
+                                <MailQrCode
+                                    cid={getTicketQrCid(participant.id)}
+                                    alt={`Ticket QR code for ${participant.event.title}`}
+                                />
+                            )}
+                            <Button
+                                style={mailTheme.components.button}
+                                href={getTicketUrl(participant.id)}
+                            >
+                                show ticket
+                            </Button>
+                        </div>
+                    ))}
+                </>
+            )}
             <Text style={{ marginTop: "20px" }}>Thank you for your purchase!</Text>
             <Text>{`If you have any questions or concerns, don't hesitate to contact us at ${process.env.EMAIL}.`}</Text>
             <Text>Go to your order to check its status</Text>

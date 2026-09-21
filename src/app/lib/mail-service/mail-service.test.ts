@@ -480,4 +480,143 @@ describe("mail-service", () => {
         expect(logSpy).toHaveBeenCalledWith(expect.stringContaining("newsletter job job-12"));
         logSpy.mockRestore();
     });
+
+    describe("ticket QR codes", () => {
+        const ticketOrder = {
+            id: "order-5",
+            total_amount: 1000,
+            user: { email: "buyer@example.com" },
+            order_items: [
+                {
+                    order_id: "order-5",
+                    product_id: "ticket-product",
+                    quantity: 1,
+                    price: 1000,
+                    vat_amount: 60,
+                    product: {
+                        name: "Standard ticket",
+                        description: null,
+                        ticket: {
+                            event: {
+                                id: "event-1",
+                                title: "Spring Ball",
+                                start_time: new Date("2026-10-01T18:00:00Z"),
+                                end_time: new Date("2026-10-01T23:00:00Z"),
+                                location: { name: "Town Hall" },
+                            },
+                            event_participants: [{ id: "participant-1" }],
+                        },
+                    },
+                },
+                {
+                    order_id: "order-5",
+                    product_id: "merch-product",
+                    quantity: 1,
+                    price: 0,
+                    vat_amount: 0,
+                    product: { name: "Sticker", description: null, ticket: null },
+                },
+            ],
+        };
+
+        it("attaches one QR code per purchased ticket and embeds it in the receipt", async () => {
+            const transport = await getMailTransport();
+            mockMailResponse(transport, {
+                accepted: ["buyer@example.com"],
+                rejected: [],
+            });
+
+            await sendOrderConfirmation(ticketOrder);
+
+            expect(transport.sendMail).toHaveBeenCalledTimes(1);
+            const [payload] = vi.mocked(transport.sendMail).mock.calls[0];
+            expect(payload.attachments).toHaveLength(1);
+            expect(payload.attachments?.[0]).toMatchObject({
+                cid: "ticket-qr-participant-1",
+                contentType: "image/png",
+            });
+            expect(payload.html).toContain('src="cid:ticket-qr-participant-1"');
+            expect(payload.html).toContain("Spring Ball");
+            expect(payload.html).toContain("eventParticipantId=participant-1");
+        });
+
+        it("re-sends the receipt without QR codes when the attachment send fails", async () => {
+            const transport = await getMailTransport();
+            // The one-off rejection is used up first, then the retry gets the response
+            mockMailResponse(transport, { accepted: ["buyer@example.com"], rejected: [] });
+            vi.mocked(transport.sendMail).mockRejectedValueOnce(new Error("Rate limit exceeded"));
+            const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+            await sendOrderConfirmation(ticketOrder);
+
+            expect(transport.sendMail).toHaveBeenCalledTimes(2);
+            const [retryPayload] = vi.mocked(transport.sendMail).mock.calls[1];
+            expect(retryPayload).not.toHaveProperty("attachments");
+            expect(retryPayload.html).not.toContain("cid:");
+            expect(retryPayload.html).toContain("eventParticipantId=participant-1");
+            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("Retrying without"));
+            warnSpy.mockRestore();
+        });
+    });
+});
+
+describe("mail-service attachments", () => {
+    const qrAttachment = {
+        filename: "ticket-qr.png",
+        content: Buffer.from("png"),
+        contentType: "image/png",
+        cid: "ticket-qr",
+    };
+
+    it("includes inline attachments in the payload", async () => {
+        const payload = await getEmailPayload(
+            ["user@example.com"],
+            "Subject",
+            '<img src="cid:ticket-qr" />',
+            undefined,
+            [qrAttachment],
+        );
+
+        expect(payload.attachments).toEqual([qrAttachment]);
+    });
+
+    it("omits the attachments key when none are given", async () => {
+        const payload = await getEmailPayload(
+            ["user@example.com"],
+            "Subject",
+            "<p>Hi</p>",
+            null,
+            [],
+        );
+
+        expect(payload).not.toHaveProperty("attachments");
+    });
+
+    it("passes attachments through to the mail transport", async () => {
+        const transport = await getMailTransport();
+        mockMailResponse(transport, {
+            accepted: ["user@example.com"],
+            rejected: [],
+        });
+
+        await sendMail(["user@example.com"], "Subject", createElement("div"), undefined, [
+            qrAttachment,
+        ]);
+
+        const [payload] = vi.mocked(transport.sendMail).mock.calls[0];
+        expect(payload.attachments).toEqual([qrAttachment]);
+    });
+
+    it("does not queue a newsletter job for emails with attachments", async () => {
+        const transport = await getMailTransport();
+        vi.mocked(transport.sendMail).mockRejectedValueOnce(new Error("Rate limit exceeded"));
+
+        await expect(
+            sendMail(["user@example.com"], "Subject", createElement("div"), undefined, [
+                qrAttachment,
+            ]),
+        ).rejects.toThrow("Rate limit exceeded");
+
+        expect(createNewsletterJob).not.toHaveBeenCalled();
+    });
 });

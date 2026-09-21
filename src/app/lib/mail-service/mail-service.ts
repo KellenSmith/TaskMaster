@@ -5,7 +5,12 @@ import { createElement, ReactElement } from "react";
 import { render } from "@react-email/components";
 import { prisma } from "../../../prisma/prisma-client";
 import EventCancelledTemplate from "./mail-templates/EventCancelledTemplate";
-import OrderConfirmationTemplate from "./mail-templates/OrderConfirmationTemplate";
+import OrderConfirmationTemplate, {
+    getOrderTicketParticipants,
+    getTicketQrCid,
+    getTicketUrl,
+    OrderConfirmationOrder,
+} from "./mail-templates/OrderConfirmationTemplate";
 import { EmailSendoutSchema } from "../zod-schemas";
 import OpenEventSpotTemplate from "./mail-templates/OpenEventSpotTemplate";
 import { sanitizeFormData } from "../html-sanitizer";
@@ -14,6 +19,7 @@ import z from "zod";
 import MailTemplate from "./mail-templates/MailTemplate";
 import { MailResult } from "../../ui/utils";
 import { Prisma } from "../../../prisma/generated/client";
+import { createQrCodeAttachment, MailAttachment } from "./mail-attachments";
 
 /**
  * Checks if an error indicates rate limiting from the email provider
@@ -75,6 +81,7 @@ interface EmailPayload {
     html: string;
     headers?: Record<string, string>;
     text?: string; // Plain text version for better deliverability
+    attachments?: MailAttachment[];
 }
 
 export const getEmailPayload = async (
@@ -82,6 +89,7 @@ export const getEmailPayload = async (
     subject: string,
     mailContent: ReactElement | string,
     replyTo?: string | null,
+    attachments?: MailAttachment[],
 ): Promise<EmailPayload> => {
     // Normalize and validate recipients
     const recipients = (emailRecipients || []).map((s) => z.email().parse((s || "").trim()));
@@ -128,20 +136,33 @@ export const getEmailPayload = async (
         payload.bcc = recipients.join(", ");
     }
     if (replyTo) payload.replyTo = replyTo;
+    if (attachments && attachments.length > 0) payload.attachments = attachments;
     return payload;
 };
 
+/**
+ * @param attachments - Inline attachments referenced from the template via `cid:`.
+ * Emails with attachments are never queued as a newsletter job, since jobs only
+ * persist the rendered html.
+ */
 export const sendMail = async (
     recipients: string[],
     subject: string,
     mailContent: ReactElement | Promise<ReactElement>,
     replyTo?: string,
+    attachments?: MailAttachment[],
 ): Promise<MailResult> => {
     const resolvedContent = await mailContent;
     try {
         if (recipients.length > 250)
             throw new Error("Too many recipients for direct send. Queueing a newsletter job...");
-        const mailPayload = await getEmailPayload(recipients, subject, resolvedContent, replyTo);
+        const mailPayload = await getEmailPayload(
+            recipients,
+            subject,
+            resolvedContent,
+            replyTo,
+            attachments,
+        );
         const mailTransport = await getMailTransport();
         const mailResponse = await mailTransport.sendMail(mailPayload);
         if (mailResponse.error) {
@@ -152,6 +173,9 @@ export const sendMail = async (
             rejected: mailResponse?.rejected?.length || 0,
         };
     } catch (error) {
+        // Newsletter jobs store html only, so a queued email would lose its attachments
+        if (attachments && attachments.length > 0) throw error;
+
         // Check if the error indicates rate limiting
         if (await isRateLimitError(error as Error)) {
             try {
@@ -292,27 +316,45 @@ export const sendMassEmail = async (
     return await sendMail(recipients, sanitizedContent.subject, mailContent);
 };
 
-export const sendOrderConfirmation = async (
-    order: Prisma.OrderGetPayload<{
-        select: {
-            id: true;
-            total_amount: true;
-            user: { select: { email: true } };
-            order_items: { include: { product: { select: { name: true; description: true } } } };
-        };
-    }>,
-): Promise<void> => {
+/**
+ * Emails the receipt for a shipped order. Purchased tickets are embedded as
+ * inline QR code attachments; if that send fails the receipt is re-sent as a
+ * plain email with ticket links so the attachment-free fallback path can queue it.
+ */
+export const sendOrderConfirmation = async (order: OrderConfirmationOrder): Promise<void> => {
     if (!order.user?.email)
         throw new Error(
             `Cannot send order confirmation: Order ${order.id} has no associated user email`,
         );
 
-    const mailContent = createElement(OrderConfirmationTemplate, { order });
-    const result = await sendMail(
-        [order.user.email],
-        `Receipt - ${process.env.NEXT_PUBLIC_ORG_NAME}`,
-        mailContent,
+    const recipients = [order.user.email];
+    const subject = `Receipt - ${process.env.NEXT_PUBLIC_ORG_NAME}`;
+    const ticketAttachments = await Promise.all(
+        getOrderTicketParticipants(order).map((participant) =>
+            createQrCodeAttachment(getTicketUrl(participant.id), getTicketQrCid(participant.id)),
+        ),
     );
+
+    let result: MailResult;
+    try {
+        result = await sendMail(
+            recipients,
+            subject,
+            createElement(OrderConfirmationTemplate, { order, showTicketQrCodes: true }),
+            undefined,
+            ticketAttachments,
+        );
+    } catch (error) {
+        if (ticketAttachments.length === 0) throw error;
+        console.warn(
+            `Order confirmation for ${order.id} could not be sent with ticket QR codes: ${(error as Error).message}. Retrying without attachments.`,
+        );
+        result = await sendMail(
+            recipients,
+            subject,
+            createElement(OrderConfirmationTemplate, { order, showTicketQrCodes: false }),
+        );
+    }
 
     if (result.fallbackJobId) {
         console.log(

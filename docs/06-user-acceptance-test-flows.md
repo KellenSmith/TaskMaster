@@ -249,7 +249,8 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 
 - The ticket is purchased successfully and visible in the event's ticket tab.
 - The ticket is visible on the dashboard page with event name, ticket type and QR code.
-- An email confirmation is sent to the participant.
+- An email confirmation is sent to the participant. It contains the event
+  details, the ticket QR code as an inline image, and a "show ticket" link.
 
 ** Post-condition:**
 
