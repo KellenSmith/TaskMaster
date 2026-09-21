@@ -3,6 +3,9 @@
 import {
     Accordion,
     AccordionSummary,
+    Alert,
+    AlertTitle,
+    Button,
     FormControl,
     FormControlLabel,
     Radio,
@@ -44,6 +47,15 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
     const { language } = useUserContext();
     const [sendTo, setSendTo] = useState(sendToOptions.ALL[language]);
     const [recipientCount, setRecipientCount] = useState<number>(0);
+    // The outcome of the most expensive action in the app stays on screen. A toast
+    // fades, and an admin unsure whether it went out presses Send again. An immediate
+    // send also leaves no job row, so this panel is the only record of it.
+    const [sentMessage, setSentMessage] = useState<string | null>(null);
+    const [sentDetails, setSentDetails] = useState<{ recipientCount: number; queued: boolean }>({
+        recipientCount: 0,
+        queued: false,
+    });
+    const [sendError, setSendError] = useState<string | null>(null);
     const theme = useTheme();
     const isSmall = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -66,13 +78,61 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
     }, [sendTo, getRecipientCriteria]);
 
     const sendMassEmailToRecipientsWithCriteria = async (formData: FormData) => {
+        setSendError(null);
         try {
             const result = await sendMassEmail(getRecipientCriteria(), formData);
+            // Captured now: the count above keeps tracking the radio buttons
+            setSentDetails({ recipientCount, queued: !!result.fallbackJobId });
             if (result.fallbackJobId) return LanguageTranslations.successfulQueuedSendout[language];
             return LanguageTranslations.successfulSendout[language](result);
         } catch {
             throw new Error(LanguageTranslations.failedSendMail[language]);
         }
+    };
+
+    const getSendoutPanel = () => {
+        if (sentMessage !== null)
+            return (
+                <Stack spacing={2}>
+                    <Alert severity="success">
+                        <AlertTitle>
+                            {sentDetails.queued
+                                ? LanguageTranslations.queuedForRecipientsTitle[language](
+                                      sentDetails.recipientCount,
+                                  )
+                                : LanguageTranslations.sentToRecipientsTitle[language](
+                                      sentDetails.recipientCount,
+                                  )}
+                        </AlertTitle>
+                        <Typography variant="body2" sx={{ mb: sentDetails.queued ? 1 : 0 }}>
+                            {sentMessage}
+                        </Typography>
+                        {sentDetails.queued && (
+                            <Typography variant="body2">
+                                {LanguageTranslations.queuedListedNote[language]}
+                            </Typography>
+                        )}
+                    </Alert>
+                    {/* Remounts the Form empty, so the sent email can't be resent by accident */}
+                    <Button onClick={() => setSentMessage(null)}>
+                        {LanguageTranslations.composeAnother[language]}
+                    </Button>
+                </Stack>
+            );
+        return (
+            <>
+                <Form
+                    name={GlobalConstants.SENDOUT}
+                    action={sendMassEmailToRecipientsWithCriteria}
+                    buttonLabel={LanguageTranslations.send[language]}
+                    readOnly={false}
+                    editable={false}
+                    onSuccess={setSentMessage}
+                    onError={setSendError}
+                />
+                {sendError && <Alert severity="error">{sendError}</Alert>}
+            </>
+        );
     };
 
     const deleteNewsletterJobAction = async (row: ImplementedDatagridEntities) => {
@@ -147,13 +207,7 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
                         </FormControl>
                     </Stack>
                 </Accordion>
-                <Form
-                    name={GlobalConstants.SENDOUT}
-                    action={sendMassEmailToRecipientsWithCriteria}
-                    buttonLabel={LanguageTranslations.send[language]}
-                    readOnly={false}
-                    editable={false}
-                />
+                {getSendoutPanel()}
             </Stack>
             <Stack
                 sx={{
