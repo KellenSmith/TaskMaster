@@ -122,6 +122,22 @@ const LanguageTranslations = {
         [Language.english]: "Are you sure?",
         [Language.swedish]: "Är du säker?",
     },
+    discardChangesTitle: {
+        [Language.english]: "Discard changes?",
+        [Language.swedish]: "Kasta ändringarna?",
+    },
+    discardChangesBody: {
+        [Language.english]: "You have unsaved changes. Close without saving?",
+        [Language.swedish]: "Du har osparade ändringar. Stäng utan att spara?",
+    },
+    keepEditing: {
+        [Language.english]: "Keep editing",
+        [Language.swedish]: "Fortsätt redigera",
+    },
+    discard: {
+        [Language.english]: "Discard",
+        [Language.swedish]: "Kasta",
+    },
     proceed: {
         [Language.english]: "Proceed",
         [Language.swedish]: "Fortsätt",

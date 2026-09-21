@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Dialog, Stack, useMediaQuery, useTheme, TextField } from "@mui/material";
+import { Button, Stack, useMediaQuery, useTheme, TextField } from "@mui/material";
 import {
     DataGrid,
     GridColDef,
@@ -23,6 +23,7 @@ import {
     RenderedFields,
 } from "./form/FieldCfg";
 import Form from "./form/Form";
+import FormDialog from "./form/FormDialog";
 import ConfirmButton from "./ConfirmButton";
 import { formatUtcDateToTimezone, formatPrice } from "./utils";
 import { useNotificationContext } from "../context/NotificationContext";
@@ -431,9 +432,8 @@ const Datagrid: React.FC<DatagridProps> = ({
                         {filteredRowsAction.buttonLabel}
                     </Button>
                 ))}
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
-                fullWidth
                 maxWidth="xl"
                 open={clickedRow !== null || addNew}
                 onClose={() => {
@@ -464,15 +464,7 @@ const Datagrid: React.FC<DatagridProps> = ({
                 {!addNew &&
                     !!rowActions &&
                     rowActions.map((rowAction) => getRowActionButton(clickedRow, rowAction))}
-                <Button
-                    onClick={() => {
-                        setClickedRow(null);
-                        setAddNew(false);
-                    }}
-                >
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };

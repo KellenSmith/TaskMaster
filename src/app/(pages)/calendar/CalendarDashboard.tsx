@@ -1,20 +1,13 @@
 "use client";
 
 import { FC, use, useState } from "react";
-import {
-    Stack,
-    Typography,
-    Button,
-    Grid,
-    Dialog,
-    DialogContent,
-    useMediaQuery,
-} from "@mui/material";
+import { Stack, Typography, Button, Grid, useMediaQuery } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import dayjs, { Dayjs } from "dayjs";
 import CalendarDay from "./CalendarDay";
 import { ArrowLeft, ArrowRight } from "@mui/icons-material";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import GlobalConstants from "../../GlobalConstants";
 import { useUserContext } from "../../context/UserContext";
 import { EventCreateSchema } from "../../lib/zod-schemas";
@@ -214,33 +207,27 @@ const CalendarDashboard: FC<CalendarDashboardProps> = ({ eventsPromise, location
                 </Stack>
                 {(() => (isSmallScreen ? getTzCalendarList() : getTzCalendarGrid()))()}
             </Stack>
-            <Dialog
-                fullWidth
+            <FormDialog
                 fullScreen={isSmallScreen}
                 maxWidth={isSmallScreen ? "sm" : "xl"}
                 open={createOpen}
                 onClose={() => setCreateOpen(false)}
             >
-                <DialogContent>
-                    <Form
-                        name={GlobalConstants.EVENT}
-                        buttonLabel={LanguageTranslations.createEventDraft[language]}
-                        action={createEventWithHostAndTicket}
-                        validationSchema={EventCreateSchema}
-                        customOptions={{
-                            [GlobalConstants.LOCATION_ID]: getLocationOptions(),
-                            [GlobalConstants.TAGS]: stringsToSelectOptions([
-                                ...new Set(events.flatMap((e) => e.tags || [])),
-                            ]),
-                        }}
-                        readOnly={false}
-                        editable={false}
-                    />
-                </DialogContent>
-                <Button fullWidth onClick={() => setCreateOpen(false)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+                <Form
+                    name={GlobalConstants.EVENT}
+                    buttonLabel={LanguageTranslations.createEventDraft[language]}
+                    action={createEventWithHostAndTicket}
+                    validationSchema={EventCreateSchema}
+                    customOptions={{
+                        [GlobalConstants.LOCATION_ID]: getLocationOptions(),
+                        [GlobalConstants.TAGS]: stringsToSelectOptions([
+                            ...new Set(events.flatMap((e) => e.tags || [])),
+                        ]),
+                    }}
+                    readOnly={false}
+                    editable={false}
+                />
+            </FormDialog>
         </>
     );
 };

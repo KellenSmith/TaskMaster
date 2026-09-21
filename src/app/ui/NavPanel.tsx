@@ -13,7 +13,6 @@ import {
     SwipeableDrawer,
     ListSubheader,
     Stack,
-    Dialog,
     useTheme,
     useMediaQuery,
     Link,
@@ -40,6 +39,7 @@ import Image from "next/image";
 import { isUserAuthorized, routeTreeConfig } from "../lib/auth/auth-utils";
 import { logOut } from "../lib/user-actions";
 import Form from "./form/Form";
+import FormDialog from "./form/FormDialog";
 import { InfoPageCreateSchema } from "../lib/zod-schemas";
 import { createInfoPage, deleteInfoPage, updateInfoPage } from "../lib/info-page-actions";
 import GlobalLanguageTranslations from "../GlobalLanguageTranslations";
@@ -438,14 +438,13 @@ const NavPanel = () => {
                     </Stack>
                 </List>
             </SwipeableDrawer>
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
                 open={addInfoPageDialogOpen || !!updateInfoPageId}
                 onClose={() => {
                     setAddInfoPageDialogOpen(false);
                     setUpdateInfoPageId(null);
                 }}
-                fullWidth
                 maxWidth="xl"
             >
                 <Form
@@ -456,10 +455,7 @@ const NavPanel = () => {
                     editable={true}
                     readOnly={false}
                 />
-                <Button fullWidth onClick={() => setAddInfoPageDialogOpen(false)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </>
     );
 };

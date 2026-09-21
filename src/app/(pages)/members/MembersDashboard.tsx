@@ -1,11 +1,9 @@
 "use client";
 import {
-    Button,
     Card,
     CardContent,
     CardHeader,
     Chip,
-    Dialog,
     Stack,
     Tooltip,
     Typography,
@@ -53,6 +51,7 @@ import { CustomOptionProps } from "../../ui/form/AutocompleteWrapper";
 import LanguageTranslations from "./LanguageTranslations";
 import GlobalLanguageTranslations from "../../GlobalLanguageTranslations";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import { addUserMembership } from "../../lib/user-membership-actions";
 import { formatUtcDateToTimezone, openResourceInNewTab } from "../../ui/utils";
 import { UserStatus } from "../../../prisma/generated/enums";
@@ -461,10 +460,9 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
                     ),
                 }}
             />
-            <Dialog
+            <FormDialog
                 open={!!addMembershipDialogOpen}
                 onClose={() => setAddMembershipDialogOpen(null)}
-                fullWidth
                 maxWidth="md"
                 fullScreen={isSmallScreen}
             >
@@ -489,14 +487,10 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
                     editable={true}
                     readOnly={false}
                 />
-                <Button onClick={() => setAddMembershipDialogOpen(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
-            <Dialog
+            </FormDialog>
+            <FormDialog
                 open={!!editBlacklistEntryUser}
                 onClose={() => setEditBlacklistEntryUser(null)}
-                fullWidth
                 maxWidth="md"
                 fullScreen={isSmallScreen}
             >
@@ -518,10 +512,7 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
                         {LanguageTranslations.deleteBlacklistEntry[language]}
                     </ConfirmButton>
                 )}
-                <Button onClick={() => setEditBlacklistEntryUser(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };

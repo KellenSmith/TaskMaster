@@ -1,9 +1,10 @@
 "use client";
 
-import { Button, Dialog, Divider, Stack, useMediaQuery, useTheme } from "@mui/material";
+import { Button, Divider, Stack, useMediaQuery, useTheme } from "@mui/material";
 import { use, useState, useTransition } from "react";
 import LocationCard from "./LocationCard";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import GlobalConstants from "../../GlobalConstants";
 import { LocationCreateSchema } from "../../lib/zod-schemas";
 import { createLocation, deleteLocation, updateLocation } from "../../lib/location-actions";
@@ -100,14 +101,13 @@ const LocationsDashboard = ({ locationsPromise }: LocationsDashboardProps) => {
                         </Stack>
                     ))}
             </Stack>
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
                 open={!!editLocationId || createNew}
                 onClose={() => {
                     setEditLocationId(null);
                     setCreateNew(false);
                 }}
-                fullWidth
             >
                 <Form
                     name={GlobalConstants.LOCATION}
@@ -121,10 +121,7 @@ const LocationsDashboard = ({ locationsPromise }: LocationsDashboardProps) => {
                     editable={true}
                     readOnly={false}
                 />
-                <Button onClick={() => setEditLocationId(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };
