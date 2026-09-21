@@ -129,7 +129,7 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
     const deleteBlacklistEntryAction = async () => {
         try {
             if (!editBlacklistEntryUser) {
-                addNotification("No chosen user", "error");
+                addNotification(LanguageTranslations.noChosenUser[language], "error");
                 return;
             }
             await deleteUserBlacklistEntry(editBlacklistEntryUser.id);
@@ -145,9 +145,9 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
         try {
             await deleteUser(member.id);
             router.refresh();
-            return "Deleted user";
+            return GlobalLanguageTranslations.successfulDelete[language];
         } catch {
-            throw new Error("Failed deleting user");
+            throw new Error(GlobalLanguageTranslations.failedDelete[language]);
         }
     };
 

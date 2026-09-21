@@ -5,6 +5,8 @@ import { Button, FormHelperText, Stack, Typography } from "@mui/material";
 import { CloudUpload } from "@mui/icons-material";
 import { FieldLabels } from "./FieldCfg";
 import { useUserContext } from "../../context/UserContext";
+import { useNotificationContext } from "../../context/NotificationContext";
+import LanguageTranslations from "../LanguageTranslations";
 
 interface Props {
     fieldId: string;
@@ -22,6 +24,7 @@ const FileUploadField: FC<Props> = ({
     helperText,
 }) => {
     const { language } = useUserContext();
+    const { addNotification } = useNotificationContext();
     const [filename, setFilename] = useState<string | null>(null);
 
     return (
@@ -63,8 +66,11 @@ const FileUploadField: FC<Props> = ({
                                 ];
 
                                 if (file.size > maxSize) {
-                                    alert(
-                                        `File size too large. Maximum size is ${Math.round(maxSize / 1024 / 1024)}MB`,
+                                    addNotification(
+                                        LanguageTranslations.fileTooLarge[language](
+                                            Math.round(maxSize / 1024 / 1024),
+                                        ),
+                                        "error",
                                     );
                                     event.target.value = ""; // Clear the input
                                     setFilename(null);
@@ -72,8 +78,11 @@ const FileUploadField: FC<Props> = ({
                                 }
 
                                 if (!allowedTypes.includes(file.type)) {
-                                    alert(
-                                        `File type not allowed. Please select: ${allowedTypes.join(", ")}`,
+                                    addNotification(
+                                        LanguageTranslations.fileTypeNotAllowed[language](
+                                            allowedTypes.join(", "),
+                                        ),
+                                        "error",
                                     );
                                     event.target.value = ""; // Clear the input
                                     setFilename(null);

@@ -7,6 +7,7 @@ import Form from "./form/Form";
 import GlobalConstants from "../GlobalConstants";
 import { UpdateTextContentSchema } from "../lib/zod-schemas";
 import { Prisma } from "../../prisma/generated/browser";
+import GlobalLanguageTranslations from "../GlobalLanguageTranslations";
 
 interface EditableTextContentProps {
     textContentPromise: Promise<Prisma.TextContentGetPayload<{ include: { translations: true } }>>;
@@ -26,7 +27,7 @@ const EditableTextContent = ({ textContentPromise }: EditableTextContentProps) =
             language,
             formData.get(GlobalConstants.TEXT) as string,
         );
-        return "Updated successfully";
+        return GlobalLanguageTranslations.successfulSave[language];
     };
 
     return (
