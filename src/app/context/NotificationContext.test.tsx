@@ -1,10 +1,11 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import NotificationContextProvider, {
     NotificationBanners,
     useNotificationContext,
 } from "./NotificationContext";
+import type { AlertColor } from "@mui/material/Alert";
 import { useUserContext } from "./UserContext";
 import { Language } from "../../prisma/generated/enums";
 
@@ -84,5 +85,42 @@ describe("NotificationContext", () => {
             context.showBanner({ id: "a", severity: "info", message: "Banner" });
         });
         expect(rendered).not.toHaveBeenCalled();
+    });
+
+    describe("toast timing", () => {
+        beforeEach(() => vi.useFakeTimers());
+
+        const showToast = (msg: string, severity: AlertColor) =>
+            act(() => context.addNotification(msg, severity));
+
+        it("auto-dismisses a short success toast after 5s", () => {
+            showToast("Saved", "success");
+
+            act(() => vi.advanceTimersByTime(4999));
+            expect(screen.getByRole("alert")).toBeInTheDocument();
+
+            act(() => vi.advanceTimersByTime(1));
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("gives a long success toast 8s", () => {
+            showToast("A sign-in link will be sent to your email shortly", "success");
+
+            act(() => vi.advanceTimersByTime(5000));
+            expect(screen.getByRole("alert")).toBeInTheDocument();
+
+            act(() => vi.advanceTimersByTime(3000));
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
+
+        it("keeps an error toast until the user dismisses it", () => {
+            showToast("Failed to save", "error");
+
+            act(() => vi.advanceTimersByTime(60_000));
+            expect(screen.getByRole("alert")).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole("button", { name: "Close" }));
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        });
     });
 });

@@ -69,10 +69,13 @@ const NotificationToast: FC<NotificationToastProps> = ({
     );
 
     useEffect(() => {
+        // Errors often carry something the user has to act on (payment failed,
+        // apply for membership instead). They stay until dismissed.
+        if (severity === "error") return;
         const timeoutDuration = msg.length > 30 ? 8000 : 5000;
         const timer = setTimeout(deleteThisNotification, timeoutDuration);
         return () => clearTimeout(timer);
-    }, [deleteThisNotification, msg]);
+    }, [deleteThisNotification, msg, severity]);
 
     return (
         <Alert severity={severity as AlertColor} onClose={deleteThisNotification}>
@@ -121,6 +124,7 @@ const NotificationContextProvider: FC<NotificationContextProviderProps> = ({ chi
         { id: number; msg: string; severity: AlertColor }[]
     >([]);
 
+    // A ref, so toasts added in the same tick never share an id
     const nextNotificationId = useRef(1);
     const [banners, setBanners] = useState<Banner[]>([]);
 
