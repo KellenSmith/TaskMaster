@@ -54,6 +54,7 @@ import LocalizedDateTimePicker from "./LocalizedDateTimePicker";
 import { localTimeZone } from "../../context/LocalizationContext";
 import { useRouter } from "next/navigation";
 import { FormDirtyContext } from "./FormDialog";
+import ConfirmDialog from "../ConfirmDialog";
 
 // Stable string of every submittable value, for change detection.
 // Files compare by name and size rather than identity.
@@ -87,6 +88,9 @@ interface FormProps {
     onSuccess?: (result: string) => void; // eslint-disable-line no-unused-vars
     // Called with the error message instead of showing an error toast.
     onError?: (message: string) => void; // eslint-disable-line no-unused-vars
+    // When set, submitting first asks "Are you sure?" with this text and only runs
+    // the action on Proceed. For actions that can't be undone, like a mass email.
+    confirmText?: string;
 }
 
 const Form: FC<FormProps> = ({
@@ -105,10 +109,13 @@ const Form: FC<FormProps> = ({
     editable = true,
     onSuccess,
     onError,
+    confirmText,
 }) => {
     const theme = useTheme();
     const { language } = useUserContext();
     const [validationError, setValidationError] = useState<string | null>(null);
+    // Submission parked while the confirmation dialog is open
+    const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
     const [isPending, startTransition] = useTransition();
     const [editMode, setEditMode] = useState(!readOnly);
     const { addNotification } = useNotificationContext();
@@ -252,7 +259,20 @@ const Form: FC<FormProps> = ({
             return;
         }
 
+        // Read the fields now; the event target is gone by the time a confirmation resolves
         const formData = new FormData(event.currentTarget);
+        if (confirmText) setPendingFormData(formData);
+        else runSubmit(formData);
+    };
+
+    const confirmSubmit = () => {
+        if (!pendingFormData) return;
+        setPendingFormData(null);
+        runSubmit(pendingFormData);
+    };
+
+    const runSubmit = (formData: FormData) => {
+        if (!action) return;
         startTransition(async () => {
             const formDataWithFileUrls = await uploadFiles(formData);
             if (!formDataWithFileUrls) return;
@@ -401,45 +421,61 @@ const Form: FC<FormProps> = ({
     };
 
     return (
-        <Card
-            component="form"
-            ref={formRef}
-            onSubmit={submitForm}
-            sx={{ overflowY: "auto", width: "100%" }}
-        >
-            {editable && (
-                <Stack
-                    direction="row"
-                    sx={{
-                        justifyContent: "flex-end",
-                        alignItems: "center",
-                    }}
-                >
-                    {editable && (
-                        <IconButton sx={{ marginRight: 2 }} onClick={() => setEditMode(!editMode)}>
-                            {editMode && editable ? <Cancel /> : <Edit />}
-                        </IconButton>
-                    )}
-                </Stack>
+        <>
+            {/* Outside the form element so Proceed can never double as a submit button */}
+            {confirmText && (
+                <ConfirmDialog
+                    open={pendingFormData !== null}
+                    text={confirmText}
+                    onProceed={confirmSubmit}
+                    onCancel={() => setPendingFormData(null)}
+                />
             )}
-            <CardContent sx={{ display: "flex", flexDirection: "column", rowGap: 2 }}>
-                <Stack spacing={2}>
-                    {renderedFields.map((fieldId) => (
-                        <Stack key={fieldId}>
-                            {getInfoTextComp(fieldId)}
-                            {getFieldComp(fieldId)}
-                        </Stack>
-                    ))}
-                    {validationError && <Typography color="error">{validationError}</Typography>}
-                </Stack>
-                {editMode && (
-                    <Button type="submit" variant="contained" disabled={isPending}>
-                        {buttonLabel || GlobalLanguageTranslations.save[language]}
-                        {isPending && <CircularProgress size={20} sx={{ marginLeft: 2 }} />}
-                    </Button>
+            <Card
+                component="form"
+                ref={formRef}
+                onSubmit={submitForm}
+                sx={{ overflowY: "auto", width: "100%" }}
+            >
+                {editable && (
+                    <Stack
+                        direction="row"
+                        sx={{
+                            justifyContent: "flex-end",
+                            alignItems: "center",
+                        }}
+                    >
+                        {editable && (
+                            <IconButton
+                                sx={{ marginRight: 2 }}
+                                onClick={() => setEditMode(!editMode)}
+                            >
+                                {editMode && editable ? <Cancel /> : <Edit />}
+                            </IconButton>
+                        )}
+                    </Stack>
                 )}
-            </CardContent>
-        </Card>
+                <CardContent sx={{ display: "flex", flexDirection: "column", rowGap: 2 }}>
+                    <Stack spacing={2}>
+                        {renderedFields.map((fieldId) => (
+                            <Stack key={fieldId}>
+                                {getInfoTextComp(fieldId)}
+                                {getFieldComp(fieldId)}
+                            </Stack>
+                        ))}
+                        {validationError && (
+                            <Typography color="error">{validationError}</Typography>
+                        )}
+                    </Stack>
+                    {editMode && (
+                        <Button type="submit" variant="contained" disabled={isPending}>
+                            {buttonLabel || GlobalLanguageTranslations.save[language]}
+                            {isPending && <CircularProgress size={20} sx={{ marginLeft: 2 }} />}
+                        </Button>
+                    )}
+                </CardContent>
+            </Card>
+        </>
     );
 };
 

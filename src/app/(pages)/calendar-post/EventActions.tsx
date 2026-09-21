@@ -383,6 +383,9 @@ const EventActions: FC<IEventActions> = ({ eventPromise, locationsPromise, event
                     action={sendoutToEventUsers}
                     validationSchema={EmailSendoutSchema}
                     defaultValues={event}
+                    confirmText={SendoutLanguageTranslations.confirmSendMassEmail[language](
+                        recipientCount,
+                    )}
                 />
             </>
         );

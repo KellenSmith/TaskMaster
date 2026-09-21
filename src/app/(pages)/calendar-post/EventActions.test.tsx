@@ -495,7 +495,31 @@ describe("EventActions", () => {
 
         const dialog = screen.getByRole("dialog");
         await userEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+        // Mass email asks "are you sure" first
+        await userEvent.click(await screen.findByRole("button", { name: "Proceed" }));
 
         expect(await screen.findByText("Failed to send mail")).toBeInTheDocument();
+    });
+
+    it("asks for confirmation with the recipient count before sending to participants", async () => {
+        vi.mocked(isUserAdmin).mockReturnValue(true);
+
+        await renderEventActions({
+            ...buildCompleteEventOverrides(),
+            tickets: [{ event_participants: [{ user_id: "u1" }, { user_id: "u2" }] }],
+            event_reserves: [{ user_id: "r1" }],
+            subject: "Hello",
+            content: "Body",
+        } as any);
+        await openActionMenu();
+        await userEvent.click(screen.getByRole("button", { name: "Send mail to participants" }));
+
+        const dialog = screen.getByRole("dialog");
+        await userEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+
+        expect(
+            await screen.findByText("Are you sure you want to send this email to 3 recipients?"),
+        ).toBeInTheDocument();
+        expect(sendMassEmail).not.toHaveBeenCalled();
     });
 });

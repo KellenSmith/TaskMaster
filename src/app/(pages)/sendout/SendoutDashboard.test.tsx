@@ -29,9 +29,18 @@ const renderDashboard = async () => {
     await screen.findByText(`Send to ${RECIPIENTS} recipients.`);
 };
 
-const submitSendout = async () => {
+const CONFIRM_TEXT = `Are you sure you want to send this email to ${RECIPIENTS} recipients?`;
+
+// Fills in and submits the form; the confirmation is left open for the caller
+const requestSend = async () => {
     await userEvent.type(screen.getByRole("textbox", { name: /subject/i }), "Hello members");
     fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    await screen.findByText(CONFIRM_TEXT);
+};
+
+const submitSendout = async () => {
+    await requestSend();
+    await userEvent.click(screen.getByRole("button", { name: "Proceed" }));
     await waitFor(() => expect(sendMassEmail).toHaveBeenCalledTimes(1));
 };
 
@@ -49,6 +58,26 @@ describe("SendoutDashboard", () => {
         await renderDashboard();
         expect(subjectField()).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Send" })).toBeInTheDocument();
+    });
+
+    it("asks for confirmation naming the recipient count before sending anything", async () => {
+        await renderDashboard();
+
+        await requestSend();
+
+        expect(screen.getByRole("dialog")).toHaveTextContent(CONFIRM_TEXT);
+        expect(sendMassEmail).not.toHaveBeenCalled();
+    });
+
+    it("sends nothing and keeps the composed email when the confirmation is cancelled", async () => {
+        await renderDashboard();
+        await requestSend();
+
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(sendMassEmail).not.toHaveBeenCalled();
+        expect(subjectField()).toHaveValue("Hello members");
     });
 
     it("replaces the form with a persistent confirmation after an immediate send", async () => {
@@ -101,6 +130,8 @@ describe("SendoutDashboard", () => {
 
         expect(await screen.findByText("Failed to send mail")).toBeInTheDocument();
         expect(screen.queryByText("smtp down")).not.toBeInTheDocument();
+        // The page is aria-hidden until the confirm dialog has finished closing
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(subjectField()).toHaveValue("Hello members");
     });
 });

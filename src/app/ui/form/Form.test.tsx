@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import Form from "./Form";
@@ -82,5 +82,55 @@ describe("Form success handling", () => {
         await submit();
         await waitFor(() => expect(addNotificationMock).toHaveBeenCalledWith("Nope", "error"));
         expect(onSuccess).not.toHaveBeenCalled();
+    });
+});
+
+describe("Form submit confirmation", () => {
+    const CONFIRM_TEXT = "Really send this to everyone?";
+    const confirmDialog = () => screen.getByRole("dialog");
+
+    beforeEach(() => {
+        vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), refresh: vi.fn() } as any);
+        vi.mocked(useNotificationContext).mockReturnValue({
+            addNotification: addNotificationMock,
+        } as any);
+    });
+
+    it("asks before running the action when confirmText is set", async () => {
+        const action = vi.fn(async () => SUCCESS_MESSAGE);
+        renderForm({ action, confirmText: CONFIRM_TEXT });
+
+        await submit();
+
+        expect(confirmDialog()).toHaveTextContent(CONFIRM_TEXT);
+        expect(action).not.toHaveBeenCalled();
+    });
+
+    it("runs the action with the values as submitted on Proceed", async () => {
+        let submitted: FormData | null = null;
+        const action = vi.fn(async (formData: FormData) => {
+            submitted = formData;
+            return SUCCESS_MESSAGE;
+        });
+        renderForm({ action, confirmText: CONFIRM_TEXT });
+        await submit();
+
+        await userEvent.click(within(confirmDialog()).getByRole("button", { name: "Proceed" }));
+
+        await waitFor(() => expect(action).toHaveBeenCalledTimes(1));
+        expect(submitted!.get(GlobalConstants.NICKNAME)).toBe("Johnny");
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("runs nothing and keeps the input on Cancel", async () => {
+        const action = vi.fn(async () => SUCCESS_MESSAGE);
+        renderForm({ action, confirmText: CONFIRM_TEXT });
+        await submit();
+
+        await userEvent.click(within(confirmDialog()).getByRole("button", { name: "Cancel" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(action).not.toHaveBeenCalled();
+        expect(screen.getByRole("textbox", { name: /nickname/i })).toHaveValue("Johnny");
     });
 });

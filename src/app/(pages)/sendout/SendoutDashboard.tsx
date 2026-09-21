@@ -127,6 +127,9 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
                     buttonLabel={LanguageTranslations.send[language]}
                     readOnly={false}
                     editable={false}
+                    confirmText={LanguageTranslations.confirmSendMassEmail[language](
+                        recipientCount,
+                    )}
                     onSuccess={setSentMessage}
                     onError={setSendError}
                 />
