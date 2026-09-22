@@ -18,12 +18,12 @@ const LanguageTranslations = {
     },
     roleLabels: {
         [UserRole.member]: {
-            [Language.english]: "Members only",
-            [Language.swedish]: "För medlemmar",
+            [Language.english]: "For you",
+            [Language.swedish]: "För dig",
         },
         [UserRole.admin]: {
-            [Language.english]: "Admins only",
-            [Language.swedish]: "För administratörer",
+            [Language.english]: "Administration",
+            [Language.swedish]: "Administration",
         },
     },
     routeLabel: {
