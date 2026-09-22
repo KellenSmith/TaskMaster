@@ -8,6 +8,7 @@ import { UserRole } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/browser";
 import { isSwedbankPayConfigured } from "../lib/payment-helpers";
 import { getMembershipProducts } from "../lib/user-membership-helpers";
+import { getUpcomingEventParticipants } from "../lib/event-participant-helpers";
 
 interface ServerContextWrapperProps {
     children: ReactNode;
@@ -46,6 +47,10 @@ const ServerContextWrapper: FC<ServerContextWrapperProps> = async ({ children })
     const organizationSettingsPromise = getOrganizationSettings();
     const infoPagesPromise = getAllowedInfoPages();
     const membershipProductsPromise = getMembershipProducts();
+    // Anonymous visitors have no tickets, so skip the query for them
+    const upcomingTicketsPromise = userPromise.then((user) =>
+        user ? getUpcomingEventParticipants(user.id) : [],
+    );
     const handlePaymentsManually = !isSwedbankPayConfigured();
 
     return (
@@ -54,6 +59,7 @@ const ServerContextWrapper: FC<ServerContextWrapperProps> = async ({ children })
             userPromise={userPromise}
             infoPagesPromise={infoPagesPromise}
             membershipProductsPromise={membershipProductsPromise}
+            upcomingTicketsPromise={upcomingTicketsPromise}
             handlePaymentsManually={handlePaymentsManually}
         >
             {children}

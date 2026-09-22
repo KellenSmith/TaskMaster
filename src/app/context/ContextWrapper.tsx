@@ -6,6 +6,8 @@ import OrganizationSettingsProvider from "./OrganizationSettingsContext";
 import NotificationContextProvider from "./NotificationContext";
 import LocalizationContextProvider from "./LocalizationContext";
 import MembershipProductsProvider, { MembershipProduct } from "./MembershipProductsContext";
+import UpcomingTicketsProvider from "./UpcomingTicketsContext";
+import type { UpcomingTicket } from "../lib/event-participant-helpers";
 import ErrorBoundarySuspense from "../ui/ErrorBoundarySuspense";
 import { SessionProvider } from "next-auth/react";
 import { Prisma } from "../../prisma/generated/browser";
@@ -22,6 +24,7 @@ interface ContextWrapperProps {
         }>[]
     >;
     membershipProductsPromise: Promise<MembershipProduct[]>;
+    upcomingTicketsPromise: Promise<UpcomingTicket[]>;
     handlePaymentsManually: boolean;
 }
 
@@ -31,6 +34,7 @@ const ContextWrapper: FC<ContextWrapperProps> = ({
     infoPagesPromise,
     userPromise,
     membershipProductsPromise,
+    upcomingTicketsPromise,
     handlePaymentsManually,
 }) => {
     return (
@@ -48,7 +52,11 @@ const ContextWrapper: FC<ContextWrapperProps> = ({
                                     <MembershipProductsProvider
                                         membershipProductsPromise={membershipProductsPromise}
                                     >
-                                        {children}
+                                        <UpcomingTicketsProvider
+                                            upcomingTicketsPromise={upcomingTicketsPromise}
+                                        >
+                                            {children}
+                                        </UpcomingTicketsProvider>
                                     </MembershipProductsProvider>
                                 </UserContextProvider>
                             </SessionProvider>
