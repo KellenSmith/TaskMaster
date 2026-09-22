@@ -52,6 +52,12 @@ export const explanatoryTexts = {
         [Language.swedish]:
             "Standardlängden för arbetsuppgifter när de läggs till från en att-göralista som tillhör ett evenemang",
     },
+    [GlobalConstants.TICKET_SHORTCUT_WINDOW_HOURS]: {
+        [Language.english]:
+            "A member's ticket is shown as a shortcut in the top bar from X hours before the event starts until they are checked in",
+        [Language.swedish]:
+            "En medlems biljett visas som en genväg i toppmenyn från X timmar innan evenemanget börjar tills medlemmen har checkats in",
+    },
     [GlobalConstants.REMIND_MEMBERSHIP_EXPIRES_IN_DAYS]: {
         [Language.english]:
             "Members whose membership expires in X days will automatically be sent an email reminder",
@@ -90,6 +96,7 @@ export const RenderedFields = {
         GlobalConstants.PRIMARY_COLOR,
         GlobalConstants.EVENT_MANAGER_EMAIL,
         GlobalConstants.DEFAULT_TASK_SHIFT_LENGTH,
+        GlobalConstants.TICKET_SHORTCUT_WINDOW_HOURS,
         GlobalConstants.REMIND_MEMBERSHIP_EXPIRES_IN_DAYS,
         GlobalConstants.PURGE_MEMBERS_AFTER_DAYS_UNVALIDATED,
         GlobalConstants.MEMBER_APPLICATION_PROMPT,

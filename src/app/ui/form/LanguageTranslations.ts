@@ -23,6 +23,10 @@ export const organizationSettingsFieldLabels = {
         [Language.english]: "Default Task Shift Length [hours]",
         [Language.swedish]: "Standard uppgiftsskiftlängd [timmar]",
     },
+    [GlobalConstants.TICKET_SHORTCUT_WINDOW_HOURS]: {
+        [Language.english]: "Show ticket shortcut before event starts [hours]",
+        [Language.swedish]: "Visa biljettgenväg innan evenemanget börjar [timmar]",
+    },
     [GlobalConstants.REMIND_MEMBERSHIP_EXPIRES_IN_DAYS]: {
         [Language.english]: "Remind before membership expires [days]",
         [Language.swedish]: "Påminn innan medlemskapet går ut [dagar]",

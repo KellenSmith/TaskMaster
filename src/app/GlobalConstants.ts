@@ -41,6 +41,7 @@ const GlobalConstants = {
     APPLY: "apply",
     // Org settings
     DEFAULT_TASK_SHIFT_LENGTH: "default_task_shift_length",
+    TICKET_SHORTCUT_WINDOW_HOURS: "ticket_shortcut_window_hours",
     REMIND_MEMBERSHIP_EXPIRES_IN_DAYS: "remind_membership_expires_in_days",
     PURGE_MEMBERS_AFTER_DAYS_UNVALIDATED: "purge_members_after_days_unvalidated",
     MEMBER_APPLICATION_PROMPT: "member_application_prompt",

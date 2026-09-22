@@ -48,6 +48,7 @@ model OrganizationSettings {
   remind_membership_expires_in_days    Int     @default(7)
   purge_members_after_days_unvalidated Int     @default(180)
   default_task_shift_length            Int     @default(2)
+  ticket_shortcut_window_hours         Int     @default(6)
   member_application_prompt            String?
   event_manager_email                  String?
   primary_color                        String? @default("#607d8b")

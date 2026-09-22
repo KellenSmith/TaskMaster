@@ -64,6 +64,7 @@ export const OrganizationSettingsUpdateSchema = z
         remind_membership_expires_in_days: z.coerce.number().int().positive().optional(),
         purge_members_after_days_unvalidated: z.coerce.number().int().positive().optional(),
         default_task_shift_length: z.coerce.number().int().positive().optional(),
+        ticket_shortcut_window_hours: z.coerce.number().int().positive().optional(),
         member_application_prompt: z.string().nullable().optional(),
         logo_url: z.url().nullable().optional(),
         primary_color: z

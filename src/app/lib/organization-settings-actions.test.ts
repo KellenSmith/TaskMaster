@@ -36,6 +36,7 @@ describe("organization-settings-actions", () => {
                 remind_membership_expires_in_days: 7,
                 purge_members_after_days_unvalidated: 180,
                 default_task_shift_length: 2,
+                ticket_shortcut_window_hours: 6,
                 member_application_prompt: null,
                 payment_instructions: null,
                 event_manager_email: null,
