@@ -12,7 +12,7 @@ import { MembershipState } from "../lib/membership/membership-utils";
 import LanguageTranslations from "../lib/membership/LanguageTranslations";
 import RenewMembershipButton from "./RenewMembershipButton";
 import { formatUtcDateToTimezone } from "./utils";
-import { dateOnlyDisplayFormat } from "../context/LocalizationContext";
+import { dateOnlyDisplayFormat } from "../lib/date-constants";
 
 // Pages where the banner would get in the way of what the user is already doing
 const HIDDEN_PATHS = [GlobalConstants.ORDER, GlobalConstants.APPLY, GlobalConstants.LOGIN].map(

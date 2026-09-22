@@ -3,7 +3,7 @@ import utc from "dayjs/plugin/utc";
 import tz from "dayjs/plugin/timezone";
 import { Language } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/client";
-import { dateDisplayFormat, localTimeZone } from "../context/LocalizationContext";
+import { dateDisplayFormat, localTimeZone } from "../lib/date-constants";
 
 // Ensure all date formatting uses UTC to avoid environment-specific timezone shifts
 dayjs.extend(utc);

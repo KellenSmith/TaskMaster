@@ -275,6 +275,8 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 - The volunteer is signed up for the task and visible in the event's volunteer tab.
 - The volunteer is not able to book the "Skilled task" due to not having the required skill badge.
 - In the ticket tab, the volunteer should see they hold a ticket.
+- The volunteer receives a "Volunteer ticket" email with the task name, time and
+  description, a link to the task, and the ticket QR-code.
 
 ** Post-condition:**
 

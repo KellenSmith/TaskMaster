@@ -12,6 +12,7 @@ import {
     sendMail,
     sendMassEmail,
     sendOrderConfirmation,
+    sendVolunteerTicketConfirmation,
 } from "./mail-service";
 import { createElement } from "react";
 import testdata from "../../../test/testdata";
@@ -557,6 +558,82 @@ describe("mail-service", () => {
             expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("Retrying without"));
             warnSpy.mockRestore();
         });
+    });
+});
+
+describe("sendVolunteerTicketConfirmation", () => {
+    const participant = {
+        id: "participant-1",
+        user: { email: "volunteer@example.com" },
+        ticket: {
+            event: {
+                title: "Spring Ball",
+                start_time: new Date("2026-10-01T18:00:00Z"),
+                end_time: new Date("2026-10-01T23:00:00Z"),
+                location: { name: "Town Hall" },
+            },
+        },
+    };
+    const task = {
+        id: "task-1",
+        name: "Bar shift",
+        start_time: new Date("2026-10-01T19:00:00Z"),
+        end_time: new Date("2026-10-01T21:00:00Z"),
+        description: "<p>Serve drinks</p><script>alert(1)</script>",
+        tags: ["bar"],
+    };
+
+    it("emails the task details with the ticket QR attached", async () => {
+        const transport = await getMailTransport();
+        vi.mocked(mockContext.prisma.eventParticipant.findUniqueOrThrow).mockResolvedValue(
+            participant as any,
+        );
+        vi.mocked(mockContext.prisma.task.findUniqueOrThrow).mockResolvedValue(task as any);
+        mockMailResponse(transport, {
+            accepted: ["volunteer@example.com"],
+            rejected: [],
+        });
+
+        await sendVolunteerTicketConfirmation("participant-1", "task-1");
+
+        expect(mockContext.prisma.eventParticipant.findUniqueOrThrow).toHaveBeenCalledWith(
+            expect.objectContaining({ where: { id: "participant-1" } }),
+        );
+        expect(mockContext.prisma.task.findUniqueOrThrow).toHaveBeenCalledWith(
+            expect.objectContaining({ where: { id: "task-1" } }),
+        );
+        const [payload] = vi.mocked(transport.sendMail).mock.calls[0];
+        expect(payload.to).toBe("volunteer@example.com");
+        expect(payload.subject).toBe("Volunteer ticket - Spring Ball");
+        expect(payload.attachments).toHaveLength(1);
+        expect(payload.attachments?.[0].cid).toBe("ticket-qr-participant-1");
+        expect(payload.html).toContain('src="cid:ticket-qr-participant-1"');
+        expect(payload.html).toContain("Bar shift");
+        expect(payload.html).toContain("Serve drinks");
+        expect(payload.html).not.toContain("<script>");
+        expect(payload.html).toContain("task_id=task-1");
+        expect(payload.html).toContain("eventParticipantId=participant-1");
+    });
+
+    it("re-sends without the QR code when the attachment send fails", async () => {
+        const transport = await getMailTransport();
+        vi.mocked(mockContext.prisma.eventParticipant.findUniqueOrThrow).mockResolvedValue(
+            participant as any,
+        );
+        vi.mocked(mockContext.prisma.task.findUniqueOrThrow).mockResolvedValue(task as any);
+        // The one-off rejection is used up first, then the retry gets the response
+        mockMailResponse(transport, { accepted: ["volunteer@example.com"], rejected: [] });
+        vi.mocked(transport.sendMail).mockRejectedValueOnce(new Error("Rate limit exceeded"));
+        const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+        await sendVolunteerTicketConfirmation("participant-1", "task-1");
+
+        expect(transport.sendMail).toHaveBeenCalledTimes(2);
+        const [retryPayload] = vi.mocked(transport.sendMail).mock.calls[1];
+        expect(retryPayload).not.toHaveProperty("attachments");
+        expect(retryPayload.html).not.toContain("cid:");
+        expect(retryPayload.html).toContain("Bar shift");
+        warnSpy.mockRestore();
     });
 });
 

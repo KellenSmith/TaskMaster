@@ -5,7 +5,7 @@ import { mockContext } from "../../test/mocks/prismaMock";
 import type { TransactionClient } from "../../test/types/test-types";
 import { buildFormData } from "../../test/test-helpers";
 import * as taskActions from "./task-actions";
-import { sendMail } from "./mail-service/mail-service";
+import { sendMail, sendVolunteerTicketConfirmation } from "./mail-service/mail-service";
 import {
     addEventParticipantWithTx,
     deleteEventParticipantWithTx,
@@ -17,6 +17,7 @@ import { TaskStatus, TicketType, UserRole } from "../../prisma/generated/enums";
 
 vi.mock("./mail-service/mail-service", () => ({
     sendMail: vi.fn(),
+    sendVolunteerTicketConfirmation: vi.fn(),
 }));
 
 vi.mock("./event-participant-actions", () => ({
@@ -477,17 +478,24 @@ describe("task-actions", () => {
             mockContext.prisma.task.findUniqueOrThrow.mockResolvedValue(existingTask as any);
         });
 
-        it("assigns task to user and adds volunteer ticket", async () => {
+        const grantedParticipant = { id: "participant-1", user_id: userId, ticket_id: productId };
+
+        it("assigns task to user, adds volunteer ticket and emails the confirmation", async () => {
             const tx = mockContext.prisma as any as TransactionClient;
             vi.mocked(tx.task.update).mockResolvedValue({ event_id: eventId } as any);
             vi.mocked(tx.eventParticipant.findFirst).mockResolvedValue(null);
             vi.mocked(tx.ticket.findFirst).mockResolvedValue(volunteerTicket as any);
-            vi.mocked(addEventParticipantWithTx).mockResolvedValue(undefined);
+            vi.mocked(addEventParticipantWithTx).mockResolvedValue(grantedParticipant as any);
             vi.mocked(mockContext.prisma.$transaction).mockImplementation(async (callback) =>
                 callback(tx),
             );
 
             await taskActions.assignTaskToUser(userId, taskId);
+
+            expect(vi.mocked(sendVolunteerTicketConfirmation)).toHaveBeenCalledWith(
+                grantedParticipant.id,
+                taskId,
+            );
 
             expect(tx.task.update).toHaveBeenCalledWith({
                 where: { id: taskId },
@@ -519,6 +527,43 @@ describe("task-actions", () => {
             await taskActions.assignTaskToUser(userId, taskId);
 
             expect(vi.mocked(addEventParticipantWithTx)).not.toHaveBeenCalled();
+            expect(vi.mocked(sendVolunteerTicketConfirmation)).not.toHaveBeenCalled();
+        });
+
+        it("does not email a confirmation when no volunteer ticket was granted", async () => {
+            const tx = mockContext.prisma as any as TransactionClient;
+            vi.mocked(tx.task.update).mockResolvedValue({ event_id: eventId } as any);
+            vi.mocked(tx.eventParticipant.findFirst).mockResolvedValue(null);
+            vi.mocked(tx.ticket.findFirst).mockResolvedValue(volunteerTicket as any);
+            vi.mocked(addEventParticipantWithTx).mockRejectedValue(new Error("Event sold out"));
+            vi.mocked(mockContext.prisma.$transaction).mockImplementation(async (callback) =>
+                callback(tx),
+            );
+
+            await taskActions.assignTaskToUser(userId, taskId);
+
+            expect(vi.mocked(sendVolunteerTicketConfirmation)).not.toHaveBeenCalled();
+        });
+
+        it("keeps the assignment and ticket when the confirmation email fails", async () => {
+            const tx = mockContext.prisma as any as TransactionClient;
+            vi.mocked(tx.task.update).mockResolvedValue({ event_id: eventId } as any);
+            vi.mocked(tx.eventParticipant.findFirst).mockResolvedValue(null);
+            vi.mocked(tx.ticket.findFirst).mockResolvedValue(volunteerTicket as any);
+            vi.mocked(addEventParticipantWithTx).mockResolvedValue(grantedParticipant as any);
+            vi.mocked(sendVolunteerTicketConfirmation).mockRejectedValue(new Error("SMTP down"));
+            vi.mocked(mockContext.prisma.$transaction).mockImplementation(async (callback) =>
+                callback(tx),
+            );
+            const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+            await expect(taskActions.assignTaskToUser(userId, taskId)).resolves.not.toThrow();
+
+            expect(errorSpy).toHaveBeenCalledWith(
+                "Failed to send volunteer ticket confirmation:",
+                expect.any(Error),
+            );
+            errorSpy.mockRestore();
         });
 
         it("adds to reserve list if event is sold out", async () => {

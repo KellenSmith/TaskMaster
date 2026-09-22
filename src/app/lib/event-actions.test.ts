@@ -698,7 +698,8 @@ describe("event-actions", () => {
                 data: expect.objectContaining({
                     title: "Original Event (Clone)",
                     status: EventStatus.draft,
-                    start_time: "2024-07-15T09:00:00+00:00",
+                    // dayjs utc output; the schema module no longer pulls in MUI's advancedFormat plugin
+                    start_time: "2024-07-15T09:00:00Z",
                     host: { connect: { id: userId } },
                 }),
             });

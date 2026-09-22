@@ -6,6 +6,8 @@ import OrderConfirmationTemplate, {
 import SignInEmailTemplate from "./mail-templates/SignInEmailTemplate";
 import MailTemplate from "./mail-templates/MailTemplate";
 import MailQrCode from "./mail-templates/MailQrCode";
+import VolunteerTicketTemplate from "./mail-templates/VolunteerTicketTemplate";
+import MailTicket from "./mail-templates/MailTicket";
 import { Img, Heading } from "@react-email/components";
 
 // vi.mock is hoisted; if the factory runs before this mock is initialized it throws.
@@ -131,34 +133,114 @@ describe("mail templates", () => {
             ]);
         });
 
-        it("embeds a QR code and ticket link per ticket", () => {
+        it("renders a ticket with QR code per ticket", () => {
             const element = OrderConfirmationTemplate({ order: ticketOrder });
 
-            const qrNode = findNode(element, (node) => node.type === MailQrCode);
-            expect(qrNode.props.cid).toBe("ticket-qr-participant-1");
-            const ticketButton = findNode(
-                element,
-                (node) =>
-                    typeof node.props?.href === "string" &&
-                    node.props.href.includes("eventParticipantId=participant-1"),
-            );
-            expect(ticketButton).toBeTruthy();
+            const ticketNode = findNode(element, (node) => node.type === MailTicket);
+            expect(ticketNode.props).toMatchObject({
+                eventParticipantId: "participant-1",
+                event: ticketOrder.order_items[0].product.ticket.event,
+                showQrCode: true,
+            });
         });
 
-        it("omits QR codes but keeps ticket links when showTicketQrCodes is false", () => {
+        it("passes showTicketQrCodes through to the ticket", () => {
             const element = OrderConfirmationTemplate({
                 order: ticketOrder,
                 showTicketQrCodes: false,
             });
 
-            expect(findNode(element, (node) => node.type === MailQrCode)).toBeUndefined();
-            const ticketButton = findNode(
+            const ticketNode = findNode(element, (node) => node.type === MailTicket);
+            expect(ticketNode.props.showQrCode).toBe(false);
+        });
+    });
+
+    describe("MailTicket", () => {
+        const event = {
+            title: "Spring Ball",
+            start_time: new Date("2030-06-01T18:00:00Z"),
+            end_time: new Date("2030-06-01T23:00:00Z"),
+            location: { name: "Town Hall" },
+        };
+        const ticketLink = (element: any) =>
+            findNode(
                 element,
                 (node) =>
                     typeof node.props?.href === "string" &&
                     node.props.href.includes("eventParticipantId=participant-1"),
             );
-            expect(ticketButton).toBeTruthy();
+
+        it("embeds the QR code attachment and links to the ticket page", () => {
+            const element = MailTicket({ eventParticipantId: "participant-1", event });
+
+            const qrNode = findNode(element, (node) => node.type === MailQrCode);
+            expect(qrNode.props.cid).toBe("ticket-qr-participant-1");
+            expect(ticketLink(element)).toBeTruthy();
+            expect(findNode(element, (node) => node.props?.children === "Town Hall")).toBeTruthy();
+        });
+
+        it("omits the QR code but keeps the link when showQrCode is false", () => {
+            const element = MailTicket({
+                eventParticipantId: "participant-1",
+                event,
+                showQrCode: false,
+            });
+
+            expect(findNode(element, (node) => node.type === MailQrCode)).toBeUndefined();
+            expect(ticketLink(element)).toBeTruthy();
+        });
+    });
+
+    describe("VolunteerTicketTemplate", () => {
+        const event = {
+            title: "Spring Ball",
+            start_time: new Date("2030-06-01T18:00:00Z"),
+            end_time: new Date("2030-06-01T23:00:00Z"),
+            location: null,
+        };
+        const task = {
+            id: "task-1",
+            name: "Bar shift",
+            start_time: null,
+            end_time: new Date("2030-06-01T21:00:00Z"),
+            description: null,
+            tags: [],
+        };
+
+        it("embeds the ticket QR code and links to the task", () => {
+            const element = VolunteerTicketTemplate({
+                eventParticipantId: "participant-1",
+                event,
+                task,
+            });
+
+            const ticketNode = findNode(element, (node) => node.type === MailTicket);
+            expect(ticketNode.props).toMatchObject({
+                eventParticipantId: "participant-1",
+                event,
+                showQrCode: true,
+            });
+            expect(findNode(element, (node) => node.props?.children === "Bar shift")).toBeTruthy();
+            expect(
+                findNode(
+                    element,
+                    (node) =>
+                        typeof node.props?.href === "string" &&
+                        node.props.href.includes("task_id=task-1"),
+                ),
+            ).toBeTruthy();
+        });
+
+        it("omits the QR code when showTicketQrCode is false", () => {
+            const element = VolunteerTicketTemplate({
+                eventParticipantId: "participant-1",
+                event,
+                task,
+                showTicketQrCode: false,
+            });
+
+            const ticketNode = findNode(element, (node) => node.type === MailTicket);
+            expect(ticketNode.props.showQrCode).toBe(false);
         });
     });
 

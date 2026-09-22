@@ -77,7 +77,7 @@ export const addEventParticipantWithTx = async (
     });
     revalidateTag(await getEventTicketsCacheTag(ticket.event_id), "max");
     // Create the participant and connect it to the user, ticket, and event
-    await tx.eventParticipant.create({
+    const eventParticipant = await tx.eventParticipant.create({
         data: {
             user: {
                 connect: {
@@ -92,6 +92,7 @@ export const addEventParticipantWithTx = async (
         },
     });
     revalidateTag(await getEventParticipantCacheTag(ticket.event_id), "max");
+    return eventParticipant;
 };
 
 export const addEventParticipant = async (userId: string, ticketId: string) => {

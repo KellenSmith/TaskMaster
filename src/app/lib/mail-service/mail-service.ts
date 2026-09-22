@@ -7,10 +7,10 @@ import { prisma } from "../../../prisma/prisma-client";
 import EventCancelledTemplate from "./mail-templates/EventCancelledTemplate";
 import OrderConfirmationTemplate, {
     getOrderTicketParticipants,
-    getTicketQrCid,
-    getTicketUrl,
     OrderConfirmationOrder,
 } from "./mail-templates/OrderConfirmationTemplate";
+import { getTicketQrCid, getTicketUrl } from "./mail-templates/MailTicket";
+import VolunteerTicketTemplate from "./mail-templates/VolunteerTicketTemplate";
 import { EmailSendoutSchema } from "../zod-schemas";
 import OpenEventSpotTemplate from "./mail-templates/OpenEventSpotTemplate";
 import { sanitizeFormData } from "../html-sanitizer";
@@ -317,9 +317,34 @@ export const sendMassEmail = async (
 };
 
 /**
- * Emails the receipt for a shipped order. Purchased tickets are embedded as
- * inline QR code attachments; if that send fails the receipt is re-sent as a
- * plain email with ticket links so the attachment-free fallback path can queue it.
+ * Sends an email whose template embeds inline ticket QR codes. Emails with
+ * attachments cannot be queued as a newsletter job, so if that send fails the
+ * email is re-sent without the QR codes (ticket links only) and can take the
+ * normal rate-limit fallback path.
+ */
+const sendMailWithTicketQrCodes = async (
+    recipients: string[],
+    subject: string,
+    renderContent: (showTicketQrCodes: boolean) => ReactElement, // eslint-disable-line no-unused-vars
+    attachments: MailAttachment[],
+    logLabel: string,
+): Promise<MailResult> => {
+    try {
+        return await sendMail(recipients, subject, renderContent(true), undefined, attachments);
+    } catch (error) {
+        if (attachments.length === 0) throw error;
+        console.warn(
+            `${logLabel} could not be sent with ticket QR codes: ${(error as Error).message}. Retrying without attachments.`,
+        );
+        return await sendMail(recipients, subject, renderContent(false));
+    }
+};
+
+const createTicketQrAttachment = (eventParticipantId: string): Promise<MailAttachment> =>
+    createQrCodeAttachment(getTicketUrl(eventParticipantId), getTicketQrCid(eventParticipantId));
+
+/**
+ * Emails the receipt for a shipped order, with one inline QR code per purchased ticket.
  */
 export const sendOrderConfirmation = async (order: OrderConfirmationOrder): Promise<void> => {
     if (!order.user?.email)
@@ -327,38 +352,89 @@ export const sendOrderConfirmation = async (order: OrderConfirmationOrder): Prom
             `Cannot send order confirmation: Order ${order.id} has no associated user email`,
         );
 
-    const recipients = [order.user.email];
-    const subject = `Receipt - ${process.env.NEXT_PUBLIC_ORG_NAME}`;
     const ticketAttachments = await Promise.all(
         getOrderTicketParticipants(order).map((participant) =>
-            createQrCodeAttachment(getTicketUrl(participant.id), getTicketQrCid(participant.id)),
+            createTicketQrAttachment(participant.id),
         ),
     );
 
-    let result: MailResult;
-    try {
-        result = await sendMail(
-            recipients,
-            subject,
-            createElement(OrderConfirmationTemplate, { order, showTicketQrCodes: true }),
-            undefined,
-            ticketAttachments,
-        );
-    } catch (error) {
-        if (ticketAttachments.length === 0) throw error;
-        console.warn(
-            `Order confirmation for ${order.id} could not be sent with ticket QR codes: ${(error as Error).message}. Retrying without attachments.`,
-        );
-        result = await sendMail(
-            recipients,
-            subject,
-            createElement(OrderConfirmationTemplate, { order, showTicketQrCodes: false }),
-        );
-    }
+    const result = await sendMailWithTicketQrCodes(
+        [order.user.email],
+        `Receipt - ${process.env.NEXT_PUBLIC_ORG_NAME}`,
+        (showTicketQrCodes) =>
+            createElement(OrderConfirmationTemplate, { order, showTicketQrCodes }),
+        ticketAttachments,
+        `Order confirmation for ${order.id}`,
+    );
 
     if (result.fallbackJobId) {
         console.log(
             `Order confirmation queued as newsletter job ${result.fallbackJobId} due to rate limiting`,
+        );
+    }
+};
+
+/**
+ * Emails a member who was granted a volunteer ticket by signing up for a task:
+ * the task they took on plus the ticket itself, with an inline QR code.
+ */
+export const sendVolunteerTicketConfirmation = async (
+    eventParticipantId: string,
+    taskId: string,
+): Promise<void> => {
+    const [eventParticipant, task] = await Promise.all([
+        prisma.eventParticipant.findUniqueOrThrow({
+            where: { id: eventParticipantId },
+            select: {
+                id: true,
+                user: { select: { email: true } },
+                ticket: {
+                    select: {
+                        event: {
+                            select: {
+                                title: true,
+                                start_time: true,
+                                end_time: true,
+                                location: { select: { name: true } },
+                            },
+                        },
+                    },
+                },
+            },
+        }),
+        prisma.task.findUniqueOrThrow({
+            where: { id: taskId },
+            select: {
+                id: true,
+                name: true,
+                start_time: true,
+                end_time: true,
+                description: true,
+                tags: true,
+            },
+        }),
+    ]);
+
+    const event = eventParticipant.ticket.event;
+    const attachment = await createTicketQrAttachment(eventParticipant.id);
+
+    const result = await sendMailWithTicketQrCodes(
+        [eventParticipant.user.email],
+        `Volunteer ticket - ${event.title}`,
+        (showTicketQrCode) =>
+            createElement(VolunteerTicketTemplate, {
+                eventParticipantId: eventParticipant.id,
+                event,
+                task,
+                showTicketQrCode,
+            }),
+        [attachment],
+        `Volunteer ticket confirmation for ${eventParticipant.id}`,
+    );
+
+    if (result.fallbackJobId) {
+        console.log(
+            `Volunteer ticket confirmation queued as newsletter job ${result.fallbackJobId} due to rate limiting`,
         );
     }
 };

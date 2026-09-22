@@ -4,7 +4,7 @@ import { prisma, TransactionClient } from "../../prisma/prisma-client";
 import GlobalConstants from "../GlobalConstants";
 import { revalidateTag } from "next/cache";
 import { ContactMemberSchema, TaskCreateSchema, TaskUpdateSchema, UuidSchema } from "./zod-schemas";
-import { sendMail } from "./mail-service/mail-service";
+import { sendMail, sendVolunteerTicketConfirmation } from "./mail-service/mail-service";
 import {
     addEventParticipantWithTx,
     deleteEventParticipantWithTx,
@@ -222,7 +222,8 @@ export const assignTaskToUser = async (userId: string, taskId: string) => {
     }
 
     await connection();
-    await prisma.$transaction(async (tx: TransactionClient) => {
+    // The id of the volunteer ticket granted by this assignment, if any
+    const grantedParticipantId = await prisma.$transaction(async (tx: TransactionClient) => {
         const updatedTask = await tx.task.update({
             where: {
                 id: validatedTaskId,
@@ -235,7 +236,7 @@ export const assignTaskToUser = async (userId: string, taskId: string) => {
                 },
             },
         });
-        if (!updatedTask.event_id) return;
+        if (!updatedTask.event_id) return null;
 
         // Automatically give a volunteer ticket to all event volunteers
 
@@ -250,7 +251,7 @@ export const assignTaskToUser = async (userId: string, taskId: string) => {
                 },
             },
         });
-        if (existingNonVolunteer) return;
+        if (existingNonVolunteer) return null;
 
         const volunteerTicket = await tx.ticket.findFirst({
             where: {
@@ -262,7 +263,12 @@ export const assignTaskToUser = async (userId: string, taskId: string) => {
             throw new Error("Volunteer ticket not found for event: " + updatedTask.event_id);
 
         try {
-            await addEventParticipantWithTx(tx, volunteerTicket.product_id, validatedUserId);
+            const eventParticipant = await addEventParticipantWithTx(
+                tx,
+                volunteerTicket.product_id,
+                validatedUserId,
+            );
+            return eventParticipant.id;
         } catch {
             // Allow assigning task even if adding event participant fails
             // The event might be sold out.
@@ -273,11 +279,22 @@ export const assignTaskToUser = async (userId: string, taskId: string) => {
                 // Will fail if the user is already on the reserve list
             }
         }
+        return null;
     });
     revalidateTag(GlobalConstants.TASK, "max");
     revalidateTag(await getTaskCacheTag(validatedTaskId), "max");
     if (existingTask.event_id) {
         revalidateTag(await getEventTasksCacheTag(existingTask.event_id), "max");
+    }
+
+    // Sent after the transaction has committed so the ticket exists when the QR is scanned
+    if (grantedParticipantId) {
+        try {
+            await sendVolunteerTicketConfirmation(grantedParticipantId, validatedTaskId);
+        } catch (error) {
+            // The task is assigned and the ticket granted; a failed email must not undo that
+            console.error("Failed to send volunteer ticket confirmation:", error);
+        }
     }
 };
 

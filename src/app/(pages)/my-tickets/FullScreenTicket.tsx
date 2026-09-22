@@ -11,7 +11,7 @@ import { useMembershipState } from "../../lib/use-membership-state";
 import { isMembershipActive, MembershipState } from "../../lib/membership-utils";
 import { getRelativeUrl } from "../../lib/utils";
 import { formatUtcDateToTimezone } from "../../ui/utils";
-import { dateOnlyDisplayFormat } from "../../context/LocalizationContext";
+import { dateOnlyDisplayFormat } from "../../lib/date-constants";
 import RenewMembershipButton from "../../ui/RenewMembershipButton";
 import LanguageTranslations from "./LanguageTranslations";
 import DashboardLanguageTranslations from "../dashboard/LanguageTranslations";

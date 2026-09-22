@@ -67,8 +67,21 @@ describe("event-participant-actions", () => {
             vi.mocked(deleteEventReserveWithTx).mockResolvedValue();
         });
 
-        it("adds event participant successfully", async () => {
-            await eventParticipantActions.addEventParticipantWithTx(tx as any, ticketId, userId);
+        it("adds event participant successfully and returns the created row", async () => {
+            const createdParticipant = {
+                id: "participant-1",
+                user_id: userId,
+                ticket_id: ticketId,
+            };
+            vi.mocked(tx.eventParticipant.create).mockResolvedValue(createdParticipant as any);
+
+            const result = await eventParticipantActions.addEventParticipantWithTx(
+                tx as any,
+                ticketId,
+                userId,
+            );
+
+            expect(result).toBe(createdParticipant);
 
             expect(vi.mocked(prisma.ticket.findUniqueOrThrow)).toHaveBeenCalledWith({
                 where: { product_id: ticketId },
