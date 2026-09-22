@@ -1,9 +1,9 @@
 "use client";
 
-import { use } from "react";
-import { Prisma } from "../../../prisma/generated/browser";
+import { use, useState } from "react";
+import type { UpcomingTicket } from "../../lib/event-participant-helpers";
 import { useUserContext } from "../../context/UserContext";
-import { Card, CardHeader, CardMedia, Stack, Typography } from "@mui/material";
+import { Button, Card, CardHeader, CardMedia, Stack, Typography } from "@mui/material";
 import Image from "next/image";
 import { clientRedirect, getRelativeUrl } from "../../lib/utils";
 import Link from "next/link";
@@ -12,33 +12,18 @@ import LanguageTranslations from "./LanguageTranslations";
 import { formatUtcDateToTimezone } from "../../ui/utils";
 import { useRouter } from "next/navigation";
 import { ticketFieldLabels } from "../../ui/form/LanguageTranslations";
+import FullScreenTicket from "../my-tickets/FullScreenTicket";
+import MyTicketsLanguageTranslations from "../my-tickets/LanguageTranslations";
 
 interface DashboardProps {
-    ticketInfoPromise: Promise<
-        Prisma.EventParticipantGetPayload<{
-            include: {
-                ticket: {
-                    include: {
-                        event: {
-                            select: {
-                                id: true;
-                                title: true;
-                                start_time: true;
-                                end_time: true;
-                                location: { select: { name: true } };
-                            };
-                        };
-                    };
-                };
-            };
-        }>[]
-    >;
+    ticketInfoPromise: Promise<UpcomingTicket[]>;
 }
 
 const Dashboard: React.FC<DashboardProps> = ({ ticketInfoPromise }) => {
     const { user, language } = useUserContext();
     const router = useRouter();
     const ticketInfo = use(ticketInfoPromise);
+    const [openTicket, setOpenTicket] = useState<UpcomingTicket | null>(null);
 
     return (
         <Stack
@@ -81,16 +66,29 @@ const Dashboard: React.FC<DashboardProps> = ({ ticketInfoPromise }) => {
                                 variant="body2"
                             >{`${formatUtcDateToTimezone(eventParticipant.ticket.event.start_time)} - ${formatUtcDateToTimezone(eventParticipant.ticket.event.end_time)}`}</Typography>
                             <CardMedia sx={{ display: "flex", justifyContent: "center" }}>
-                                <Image
-                                    src={getRelativeUrl([
-                                        "api",
-                                        "ticket-qrcode",
-                                        eventParticipant.id,
-                                    ])}
-                                    alt={`${LanguageTranslations.qrImageAlt[language]} ${eventParticipant.id}`}
-                                    width={100}
-                                    height={100}
-                                />
+                                {/* The thumbnail is the tap target for the scannable full-screen ticket */}
+                                <Button
+                                    sx={{ flexDirection: "column", textTransform: "none" }}
+                                    onClick={(clickEvent) => {
+                                        // Don't also follow the card's link to the event
+                                        clickEvent.stopPropagation();
+                                        setOpenTicket(eventParticipant);
+                                    }}
+                                >
+                                    <Image
+                                        src={getRelativeUrl([
+                                            "api",
+                                            "ticket-qrcode",
+                                            eventParticipant.id,
+                                        ])}
+                                        alt={`${LanguageTranslations.qrImageAlt[language]} ${eventParticipant.id}`}
+                                        width={100}
+                                        height={100}
+                                    />
+                                    <Typography variant="button">
+                                        {MyTicketsLanguageTranslations.showTicket[language]}
+                                    </Typography>
+                                </Button>
                             </CardMedia>
                         </Card>
                     ))
@@ -100,6 +98,13 @@ const Dashboard: React.FC<DashboardProps> = ({ ticketInfoPromise }) => {
                     </Link>
                 )}
             </Stack>
+            {openTicket && (
+                <FullScreenTicket
+                    eventParticipant={openTicket}
+                    open
+                    onClose={() => setOpenTicket(null)}
+                />
+            )}
         </Stack>
     );
 };

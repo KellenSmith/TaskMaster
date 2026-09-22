@@ -5,6 +5,13 @@ import { useUserContext } from "../../context/UserContext";
 import { Language, TicketType } from "../../../prisma/generated/enums";
 import dayjs from "dayjs";
 import { dateDisplayFormat, localTimeZone } from "../../context/LocalizationContext";
+import userEvent from "@testing-library/user-event";
+import { useRouter } from "next/navigation";
+
+vi.mock("../my-tickets/FullScreenTicket", () => ({
+    default: ({ eventParticipant, open }: { eventParticipant: { id: string }; open: boolean }) =>
+        open ? <div>full-screen-ticket:{eventParticipant.id}</div> : null,
+}));
 
 const mockUser = { nickname: "TestUser", id: 1 };
 
@@ -52,6 +59,20 @@ describe("Dashboard", () => {
         expect(screen.getByText(`${localEventStart} - ${localEventEnd}`)).toBeInTheDocument();
         // QR image alt
         expect(screen.getByAltText(/QR code for ticket ep-1/i)).toBeInTheDocument();
+    });
+
+    it("opens the full-screen ticket from the QR thumbnail without leaving the page", async () => {
+        vi.mocked(useUserContext).mockReturnValue({ user: mockUser, language: "english" } as any);
+        const push = vi.fn();
+        vi.mocked(useRouter).mockReturnValue({ push } as any);
+
+        await act(async () => render(<Dashboard ticketInfoPromise={ticketInfoPromise} />));
+        expect(screen.queryByText("full-screen-ticket:ep-1")).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: /Show ticket/i }));
+
+        expect(screen.getByText("full-screen-ticket:ep-1")).toBeInTheDocument();
+        expect(push).not.toHaveBeenCalled();
     });
 
     it("renders empty state link when no tickets", async () => {

@@ -47,6 +47,10 @@ const LanguageTranslations = {
             [Language.english]: "Dashboard",
             [Language.swedish]: "Översikt",
         },
+        [GlobalConstants.MY_TICKETS]: {
+            [Language.english]: "My tickets",
+            [Language.swedish]: "Mina biljetter",
+        },
         [GlobalConstants.CALENDAR]: {
             [Language.english]: "Calendar",
             [Language.swedish]: "Kalender",

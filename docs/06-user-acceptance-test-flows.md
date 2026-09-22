@@ -249,6 +249,11 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 
 - The ticket is purchased successfully and visible in the event's ticket tab.
 - The ticket is visible on the dashboard page with event name, ticket type and QR code.
+  Tapping the QR-code, or "Show ticket" on the "My tickets" page, opens a full-screen
+  white ticket with a large scannable QR-code that keeps the screen awake.
+- A member whose membership has lapsed can still open "My tickets" and the
+  full-screen ticket. It shows "Admission requires an active membership" with a
+  renew button, and the QR-code is dimmed with an expired ribbon.
 - An email confirmation is sent to the participant. It contains the event
   details, the ticket QR code as an inline image, and a "show ticket" link.
 

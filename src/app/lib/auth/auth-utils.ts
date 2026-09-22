@@ -42,6 +42,13 @@ export const routeTreeConfig: RouteConfigType[] = [
         role: UserRole.member,
         membershipRequired: true,
     },
+    // A purchased ticket must outlive the membership, so lapsed members can still reach it
+    {
+        name: GlobalConstants.MY_TICKETS,
+        status: UserStatus.validated,
+        role: UserRole.member,
+        membershipRequired: false,
+    },
     {
         name: GlobalConstants.TICKET,
         status: UserStatus.validated,

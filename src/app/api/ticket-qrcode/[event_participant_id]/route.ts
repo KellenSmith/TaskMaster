@@ -13,10 +13,11 @@ export async function GET(
 
         const uri = getAbsoluteUrl(["ticket"], { eventParticipantId: decodedText });
 
-        // Generate QR code as PNG buffer
+        // Generate QR code as PNG buffer. 600px so the full-screen ticket view
+        // renders crisply on high-density phone screens.
         const qrCodeBuffer = await QRCode.toBuffer(uri, {
             type: "png",
-            width: 300,
+            width: 600,
             margin: 2,
             color: {
                 dark: "#000000",

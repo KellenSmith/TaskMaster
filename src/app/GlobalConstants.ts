@@ -9,6 +9,7 @@ const GlobalConstants = {
     ADMIN: "admin",
     HOME: "",
     DASHBOARD: "dashboard",
+    MY_TICKETS: "my-tickets",
     LOGIN: "login",
     // Auth.js provider id for signing in with the code from the sign-in email
     LOGIN_OTP: "login-otp",
