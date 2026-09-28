@@ -96,6 +96,7 @@ interface CtaButtonProps {
     primary: boolean;
     iconOnly: boolean;
     href?: string;
+    // The event lets a CTA anchor a menu to itself, e.g. picking between several tickets
     onClick?: (event: MouseEvent<HTMLElement>) => void;
 }
 

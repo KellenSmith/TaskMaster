@@ -28,6 +28,12 @@ vi.mock("../lib/info-page-actions", () => ({
     deleteInfoPage: vi.fn(),
 }));
 
+// Covered by AppBarActions.test.tsx; needs UpcomingTicketsContext, which these tests don't provide
+vi.mock("./AppBarActions", () => ({
+    default: () => null,
+    AppBarActionsSkeleton: () => null,
+}));
+
 const routerPushMock = vi.fn();
 const setEditModeMock = vi.fn();
 

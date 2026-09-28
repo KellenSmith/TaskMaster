@@ -41,7 +41,16 @@ export const LoadingFallback = () => {
     );
 };
 
-const ErrorBoundarySuspense = ({ children }: { children: React.ReactNode }) => {
+interface ErrorBoundarySuspenseProps {
+    children: React.ReactNode;
+    /** Shown while children suspend. Defaults to a centered spinner. */
+    fallback?: React.ReactNode;
+}
+
+const ErrorBoundarySuspense = ({
+    children,
+    fallback = <LoadingFallback />,
+}: ErrorBoundarySuspenseProps) => {
     return (
         <ErrorBoundary
             fallbackRender={({ error }) => {
@@ -50,7 +59,7 @@ const ErrorBoundarySuspense = ({ children }: { children: React.ReactNode }) => {
                 return <ErrorFallback />;
             }}
         >
-            <Suspense fallback={<LoadingFallback />}>{children}</Suspense>
+            <Suspense fallback={fallback}>{children}</Suspense>
         </ErrorBoundary>
     );
 };

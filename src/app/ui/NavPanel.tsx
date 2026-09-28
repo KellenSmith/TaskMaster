@@ -31,6 +31,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useOrganizationSettingsContext } from "../context/OrganizationSettingsContext";
 import { useNotificationContext } from "../context/NotificationContext";
 import LanguageMenu from "./LanguageMenu";
+import AppBarActions, { AppBarActionsSkeleton } from "./AppBarActions";
+import ErrorBoundarySuspense from "./ErrorBoundarySuspense";
 import LanguageTranslations from "./LanguageTranslations";
 import LoginLanguageTranslations from "../(pages)/login/LanguageTranslations";
 import OrderLanguageTranslations from "../(pages)/order/LanguageTranslations";
@@ -234,7 +236,7 @@ const NavPanel = () => {
     return (
         <>
             <AppBar position="static">
-                <Toolbar>
+                <Toolbar sx={{ gap: 1 }}>
                     <IconButton
                         edge="start"
                         color="inherit"
@@ -247,8 +249,11 @@ const NavPanel = () => {
                         sx={{
                             flexGrow: 1,
                             display: "flex",
-                            justifyContent: "center",
+                            justifyContent: { xs: "flex-start", md: "center" },
                             alignItems: "center",
+                            // Lets a wide logo shrink instead of pushing the CTAs off screen
+                            minWidth: 0,
+                            overflow: "hidden",
                         }}
                     >
                         {organizationSettings?.logo_url ? (
@@ -268,6 +273,9 @@ const NavPanel = () => {
                             </Typography>
                         )}
                     </Box>
+                    <ErrorBoundarySuspense fallback={<AppBarActionsSkeleton />}>
+                        <AppBarActions />
+                    </ErrorBoundarySuspense>
                     <LanguageMenu />
                 </Toolbar>
             </AppBar>
