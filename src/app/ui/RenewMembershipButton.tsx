@@ -1,7 +1,7 @@
 "use client";
 
-import { Button, ButtonProps } from "@mui/material";
-import { useTransition } from "react";
+import { Button, ButtonProps, IconButton, Tooltip } from "@mui/material";
+import { ReactNode, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import GlobalConstants from "../GlobalConstants";
 import { clientRedirect } from "../lib/utils";
@@ -15,10 +15,12 @@ import { MembershipState, MembershipStateType } from "../lib/membership/membersh
 
 interface RenewMembershipButtonProps extends ButtonProps {
     state: MembershipStateType;
+    /** Renders a compact icon button instead, with the label as its accessible name */
+    icon?: ReactNode;
 }
 
 // Straight to checkout with a single membership product. With several, the shop shows the choice.
-const RenewMembershipButton = ({ state, ...buttonProps }: RenewMembershipButtonProps) => {
+const RenewMembershipButton = ({ state, icon, ...buttonProps }: RenewMembershipButtonProps) => {
     const { language } = useUserContext();
     const { membershipProductsPromise } = useMembershipProductsContext();
     const { addNotification } = useNotificationContext();
@@ -44,6 +46,23 @@ const RenewMembershipButton = ({ state, ...buttonProps }: RenewMembershipButtonP
             }
             addNotification(errorMsg, "error");
         });
+
+    if (icon)
+        return (
+            // Tooltips do not fire on touch, so the aria-label is the real accessible name
+            <Tooltip title={label}>
+                <span>
+                    <IconButton
+                        color="warning"
+                        aria-label={label}
+                        disabled={isPending}
+                        onClick={renew}
+                    >
+                        {icon}
+                    </IconButton>
+                </span>
+            </Tooltip>
+        );
 
     return (
         <Button

@@ -26,6 +26,28 @@ const LanguageTranslations = {
             [Language.swedish]: "Administration",
         },
     },
+    appBarCta: {
+        joinUs: {
+            [Language.english]: "Join us",
+            [Language.swedish]: "Bli medlem",
+        },
+        applicationStatus: {
+            [Language.english]: "Application status",
+            [Language.swedish]: "Ansökningsstatus",
+        },
+        myTicket: {
+            [Language.english]: "My ticket",
+            [Language.swedish]: "Min biljett",
+        },
+        myTickets: {
+            [Language.english]: "My tickets",
+            [Language.swedish]: "Mina biljetter",
+        },
+        whatsOn: {
+            [Language.english]: "What's on",
+            [Language.swedish]: "På gång",
+        },
+    },
     routeLabel: {
         [GlobalConstants.HOME]: {
             [Language.english]: "Home",

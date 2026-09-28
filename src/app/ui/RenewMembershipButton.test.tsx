@@ -145,6 +145,15 @@ describe("RenewMembershipButton", () => {
         expect(startMembershipRenewal).not.toHaveBeenCalled();
     });
 
+    it("renders a compact icon button named by its label when given an icon", () => {
+        render(<RenewMembershipButton state={MembershipState.expired} icon={<span>icon</span>} />);
+        const button = screen.getByRole("button", {
+            name: LanguageTranslations.renewMembership[Language.english],
+        });
+        expect(button).toHaveClass("MuiIconButton-root");
+        expect(button).toHaveTextContent("icon");
+    });
+
     it("forwards extra button props", () => {
         render(
             <RenewMembershipButton state={MembershipState.expired} data-testid="renew" fullWidth />,
