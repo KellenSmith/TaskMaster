@@ -264,7 +264,13 @@ const NavPanel = () => {
                                 title={process.env.NEXT_PUBLIC_ORG_NAME || "TaskMaster"}
                                 height={40}
                                 width={200}
-                                style={{ cursor: "pointer", height: "auto", width: "auto" }}
+                                style={{
+                                    cursor: "pointer",
+                                    height: "auto",
+                                    width: "auto",
+                                    // Shrink a wide logo to fit beside the CTAs instead of cropping it
+                                    maxWidth: "100%",
+                                }}
                                 onClick={() => clientRedirect(router, [logoTarget])}
                             />
                         ) : (
