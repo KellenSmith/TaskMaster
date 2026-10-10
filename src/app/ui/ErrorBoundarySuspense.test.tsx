@@ -76,6 +76,35 @@ describe("ErrorBoundarySuspense", () => {
         expect(allowRedirectException).toHaveBeenCalledWith(error);
         expect(consoleErrorSpy).toHaveBeenCalled();
     });
+
+    it("renders custom loading and error fallbacks when provided", async () => {
+        vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const pendingPromise = new Promise<void>(() => undefined);
+
+        const SuspendedChild = () => {
+            throw pendingPromise;
+        };
+        const BrokenChild = () => {
+            throw new Error("boom");
+        };
+
+        const { unmount } = render(
+            <ErrorBoundarySuspense fallback={<div>Custom loading</div>}>
+                <SuspendedChild />
+            </ErrorBoundarySuspense>,
+        );
+        expect(screen.getByText("Custom loading")).toBeInTheDocument();
+        expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+        unmount();
+
+        const { container } = render(
+            <ErrorBoundarySuspense errorFallback={null}>
+                <BrokenChild />
+            </ErrorBoundarySuspense>,
+        );
+        expect(screen.queryByText("An unexpected error occurred")).not.toBeInTheDocument();
+        expect(container).toBeEmptyDOMElement();
+    });
 });
 
 describe("ErrorFallback", () => {

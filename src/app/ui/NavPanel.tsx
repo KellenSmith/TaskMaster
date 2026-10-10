@@ -273,7 +273,11 @@ const NavPanel = () => {
                             </Typography>
                         )}
                     </Box>
-                    <ErrorBoundarySuspense fallback={<AppBarActionsSkeleton />}>
+                    {/* A failed tickets fetch just hides the CTAs rather than breaking the bar */}
+                    <ErrorBoundarySuspense
+                        fallback={<AppBarActionsSkeleton />}
+                        errorFallback={null}
+                    >
                         <AppBarActions />
                     </ErrorBoundarySuspense>
                     <LanguageMenu />

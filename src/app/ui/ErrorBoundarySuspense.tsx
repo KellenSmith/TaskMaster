@@ -45,18 +45,21 @@ interface ErrorBoundarySuspenseProps {
     children: React.ReactNode;
     /** Shown while children suspend. Defaults to a centered spinner. */
     fallback?: React.ReactNode;
+    /** Shown when children throw. Defaults to an "unexpected error" message; pass null to render nothing. */
+    errorFallback?: React.ReactNode;
 }
 
 const ErrorBoundarySuspense = ({
     children,
     fallback = <LoadingFallback />,
+    errorFallback = <ErrorFallback />,
 }: ErrorBoundarySuspenseProps) => {
     return (
         <ErrorBoundary
             fallbackRender={({ error }) => {
                 console.error(error);
                 allowRedirectException(error);
-                return <ErrorFallback />;
+                return errorFallback;
             }}
         >
             <Suspense fallback={fallback}>{children}</Suspense>
