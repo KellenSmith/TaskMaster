@@ -172,12 +172,14 @@ The default config excludes this dedicated spec, so it is run only with the miss
 
 ### Flow 5: Create a location
 
+**Status: Implemented** in `e2e/05-create-location.spec.ts`.
+
 Preconditions:
 - Admin is logged in.
 
 Steps:
 1. Open the Locations page.
-2. Create a new location with `Name: Test Location` and `Capacity: 50`.
+2. Create a new location with `Name: Test Location`, `Capacity: 50` and a valid address.
 
 Expected results:
 - The location appears in the list.
