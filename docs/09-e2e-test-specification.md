@@ -192,6 +192,8 @@ Assertions:
 
 ### Flow 6: Create a skill badge
 
+**Status: Implemented** in `e2e/06-create-skill-badge.spec.ts`.
+
 Preconditions:
 - Admin is logged in.
 
