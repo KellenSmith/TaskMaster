@@ -361,6 +361,8 @@ Assertions:
 
 ### Flow 12: Volunteer for an event
 
+**Status: Implemented** in `e2e/12-volunteer-for-event.spec.ts`.
+
 Preconditions:
 - EventVolunteer account exists.
 - Event has a task called `Event Setup`.
