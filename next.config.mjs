@@ -6,6 +6,12 @@ const withBundleAnalyzer = bundleAnalyzer({
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+    ...(process.env.NODE_ENV !== "production" && process.env.E2E_NEXT_DIST_DIR
+        ? {
+              distDir: process.env.E2E_NEXT_DIST_DIR,
+              typescript: { tsconfigPath: "tsconfig.e2e.json" },
+          }
+        : {}),
     images: {
         dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production", // Allow loading images from local IPs (e.g. for development and internal services)
         remotePatterns: [
