@@ -17,7 +17,7 @@ We use Vitest and Testing Library.
 ## End-to-end tests
 
 Playwright uses Chromium and starts its own Next.js server at
-`http://127.0.0.1:3001`. Install the browser with
+`http://localhost:3001`. Install the browser with
 `pnpm exec playwright install chromium`.
 
 **Every E2E run resets `DIRECT_DATABASE_URL` and permanently deletes its data.**
@@ -37,7 +37,7 @@ Mail is captured locally rather than sent. Each run writes private JSON files
 under `.e2e-mail/`; they can contain sign-in links and are retained for
 inspection. Remove the run directories when no longer needed.
 
-The harness includes an infrastructure check, not the UAT flows yet. Place E2E
+The suite includes an infrastructure check and the first UAT flow. Place E2E
 specs under `e2e/` with a `.spec.ts` suffix; Vitest excludes that directory.
 Use `e2e/fixtures.ts` for session and blob-cleanup fixtures,
 `e2e/support/db/seed.ts` for data factories, and

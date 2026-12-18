@@ -28,7 +28,7 @@ export async function signInAs(context: BrowserContext, userId: string) {
         {
             name: cookieName,
             value: token,
-            url: "http://127.0.0.1:3001",
+            url: "http://localhost:3001",
             httpOnly: true,
             sameSite: "Lax",
         },

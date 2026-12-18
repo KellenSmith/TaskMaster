@@ -12,14 +12,14 @@ export const webServer = {
     command:
         "pnpm exec tsx e2e/support/reset-db.ts && pnpm exec next dev --hostname 127.0.0.1 --port 3001",
     cwd: root,
-    url: "http://127.0.0.1:3001",
+    url: "http://localhost:3001",
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
         ...process.env,
-        AUTH_URL: "http://127.0.0.1:3001",
+        AUTH_URL: "http://localhost:3001",
         AUTH_TRUST_HOST: "true",
-        NEXT_PUBLIC_E2E_BASE_URL: "http://127.0.0.1:3001",
+        NEXT_PUBLIC_E2E_BASE_URL: "http://localhost:3001",
         E2E_MAIL_DIR: process.env.E2E_MAIL_DIR,
         E2E_NEXT_DIST_DIR: ".next-e2e",
     },
@@ -33,7 +33,7 @@ export const baseConfig = defineConfig({
     reporter: "list",
     outputDir: "../test-results",
     use: {
-        baseURL: "http://127.0.0.1:3001",
+        baseURL: "http://localhost:3001",
         trace: "retain-on-failure",
     },
     projects: [

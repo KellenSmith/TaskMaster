@@ -65,7 +65,7 @@ test("harness connects fixtures, authentication and local mail", async ({ page, 
         });
         expect(response.status()).toBe(302);
         const mail = await waitForMail(user.email);
-        expect(mail.html).toContain("http://127.0.0.1:3001/profile");
+        expect(mail.html).toContain("http://localhost:3001/profile");
         const link = getSignInLink(mail);
         const callback = await page.request.get(link, { maxRedirects: 0 });
         expect(callback.status()).toBe(302);
