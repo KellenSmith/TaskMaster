@@ -386,6 +386,8 @@ Assertions:
 
 ### Flow 13: Volunteer for a skilled task
 
+**Status: Implemented** in `e2e/13-volunteer-for-skilled-task.spec.ts`.
+
 Preconditions:
 - SkilledMember account exists and has the required badge.
 - Event has a `Skilled task` requiring that badge.
