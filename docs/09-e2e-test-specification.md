@@ -496,6 +496,8 @@ Assertions:
 
 ### Flow 17: View published events in the calendar
 
+**Status: Implemented** in `e2e/17-view-published-events.spec.ts`.
+
 This flow is the only one that checks published-event visibility for ordinary members. Flows 8 and 10 only cover draft/pending visibility and publishing.
 
 Preconditions:
