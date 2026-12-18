@@ -212,6 +212,8 @@ Assertions:
 
 ### Flow 7: Create members from members page
 
+**Status: Implemented** in `e2e/07-create-members.spec.ts`.
+
 Preconditions:
 - Admin is logged in.
 
@@ -231,7 +233,7 @@ Expected results:
 Assertions:
 - All created member records exist.
 - Their emails appear in captured mail.
-- The printed list contains the expected names and emails.
+- The printed list contains the expected nicknames and emails.
 
 ---
 
