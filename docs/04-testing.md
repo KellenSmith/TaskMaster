@@ -18,7 +18,8 @@ We use Vitest and Testing Library.
 
 Playwright uses Chromium and starts its own Next.js server at
 `http://localhost:3001`. Install the browser with
-`pnpm exec playwright install chromium`.
+`pnpm exec playwright install chromium`. Flow 7 also requires `pdftotext`
+(provided by Poppler, e.g. the `poppler-utils` package on Debian/Ubuntu).
 
 **Every E2E run resets `DIRECT_DATABASE_URL` and permanently deletes its data.**
 Use a disposable database if the data needs to be preserved. Prisma and the app
@@ -37,7 +38,7 @@ Mail is captured locally rather than sent. Each run writes private JSON files
 under `.e2e-mail/`; they can contain sign-in links and are retained for
 inspection. Remove the run directories when no longer needed.
 
-The suite includes an infrastructure check and the first six UAT flows.
+The suite includes an infrastructure check and the first seven UAT flows.
 The Flow 4 manual-payment variant has been verified; the configured Swedbank
 checkout variant still needs verification against the test provider. It uses a
 [public Swedbank test card](https://developer.swedbankpay.com/checkout-v3/test-data/#misc-cards)

@@ -12,7 +12,8 @@ export async function validateMember(page: Page, memberId: string) {
     await expect(row.getByText("Pending", { exact: true })).toBeVisible();
     await row.getByText("Pending", { exact: true }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Validate membership" }).click();
-    await expect(page.getByText("Validated membership", { exact: true })).toBeVisible();
+    await expect(row.getByText("Expired", { exact: true })).toBeVisible();
+    await expect(page.getByText("Validated membership", { exact: true }).last()).toBeVisible();
 }
 
 export async function verifyExpiredMember(page: Page, memberId: string) {
