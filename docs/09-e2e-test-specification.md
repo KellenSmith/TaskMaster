@@ -332,6 +332,9 @@ Assertions:
 
 ### Flow 11: Participate in an event
 
+**Status: Implemented** in `e2e/11-participate-event.missing-swedbank-token.spec.ts`
+using manual payment and admin confirmation.
+
 Preconditions:
 - EventParticipant account exists.
 - Event is published and has a ticket available.
