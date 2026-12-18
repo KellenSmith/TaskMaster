@@ -409,6 +409,8 @@ Assertions:
 
 ### Flow 14: Reserve a spot for an event
 
+**Status: Implemented** in `e2e/14-reserve-event.spec.ts`.
+
 Preconditions:
 - EventReserve account exists.
 - Event is published and sold out. The current UI exposes the Reserve List tab only for sold-out events and members who are not participants; this differs from the original UAT's “room available” precondition.
@@ -417,9 +419,11 @@ Steps:
 1. Log in as eventReserve.
 2. Open the event's Reserve List tab, which is exposed when the event is sold out.
 3. Reserve a spot.
-4. Leave the reserve list.
-5. Reserve again.
-6. Log in as admin and check the event's reserve list.
+4. Log in as admin and check that eventReserve appears on the event's reserve list.
+5. Log in as eventReserve and leave the reserve list.
+6. Log in as admin and check that eventReserve is no longer on the reserve list.
+7. Log in as eventReserve and reserve again.
+8. Log in as admin and check that eventReserve is on the reserve list.
 
 Expected results:
 - The reservation is created and visible.
