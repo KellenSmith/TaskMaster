@@ -341,17 +341,19 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 1. Log in with the member account.
 2. Navigate to the calendar page.
 3. Find the "Test Event" event and click on it to view the event details.
-4. Open each event tab and verify that it contains the expected contents (to be specified).
-5. Go to the "Participants" tab and verify that the volunteer, skilled member, and reservation are visible.
-6. Send a message to all participants using the event's messaging feature
-7. Print the participant list.
-8. Print the volunteer schedule.
-9. Cancel the event.
-10. TODO: Add more host management actions as they are implemented (e.g., check-in participants, manage volunteers, etc.)
+4. Edit the event description and verify the updated description is visible.
+5. Verify the event location in Details and Location, the assigned shifts in Volunteer, ticket listings in Tickets, and the sold-out message in Reserve List.
+6. Go to the "Participants" tab and verify that the volunteer, skilled member, and reservation are visible.
+7. Send a message to all participants using the event's messaging feature
+8. Print the participant list.
+9. Print the volunteer schedule.
+10. Cancel the event.
+11. TODO: Add more host management actions as they are implemented (e.g., check-in participants, manage volunteers, etc.)
 
 **Expected Results:**
 
 - All participants are visible in the participants tab.
+- The updated event description is visible.
 - The message is sent successfully to all participants.
 - The participant list is printed successfully.
 - The volunteer schedule is printed successfully.

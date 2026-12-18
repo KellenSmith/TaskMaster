@@ -464,21 +464,25 @@ Assertions:
 
 ### Flow 16: Manage an event as a host
 
+**Status: Implemented** in `e2e/16-manage-event.spec.ts`.
+
 Preconditions:
 - Member creates or owns an event.
 - Event has participants and volunteers.
 
 Steps:
 1. Open the event details.
-2. Open each event tab and verify that it contains the expected contents (to be specified during implementation).
-3. Open the Participants tab.
-4. Send a message to all participants.
-5. Print the participant list.
-6. Print the volunteer schedule.
-7. Cancel the event.
+2. Edit the event description and verify the updated description is visible.
+3. Verify the event location in Details and Location, the assigned shifts in Volunteer, ticket listings in Tickets, and the sold-out message in Reserve List.
+4. Open the Participants tab.
+5. Send a message to the participants.
+6. Print the participant list.
+7. Print the volunteer schedule.
+8. Cancel the event.
 
 Expected results:
 - Participants, volunteers, and reserves are visible in their respective tabs.
+- The updated description is visible after reloading the event.
 - Message sends successfully.
 - Print actions complete successfully.
 - Event shows canceled state and participants are notified.
@@ -486,7 +490,7 @@ Expected results:
 Assertions:
 - Event is marked canceled.
 - Participant list and volunteer schedule are printable.
-- Notification mail is created for the impacted users.
+- Participant message reaches participants, and cancellation mail is created for participants and reserves.
 
 ---
 
