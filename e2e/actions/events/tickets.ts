@@ -20,6 +20,34 @@ export async function checkEventTicket(page: Page, eventId: string, ticketName: 
     await expect(page.getByRole("heading", { name: ticketName, exact: true })).toBeVisible();
 }
 
+export async function checkEventHasSpace(
+    page: Page,
+    eventId: string,
+    title: string,
+    ticketName: string,
+) {
+    await page.goto(`/calendar-post?event_id=${eventId}`);
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Reserve List" })).toHaveCount(0);
+    await page.getByRole("tab", { name: "Tickets" }).click();
+    await page.getByRole("heading", { name: ticketName, exact: true }).click();
+    await expect(
+        page.getByRole("dialog").getByRole("button", { name: "BUY", exact: true }),
+    ).toBeEnabled();
+}
+
+export async function checkSoldOutEvent(page: Page, eventId: string, ticketName: string) {
+    await page.goto(`/calendar-post?event_id=${eventId}`);
+    await page.getByRole("tab", { name: "Reserve List" }).click();
+    await expect(page.getByText("Sorry, this event is sold out", { exact: true })).toBeVisible();
+    await page.getByRole("tab", { name: "Tickets" }).click();
+    const heading = page.getByRole("heading", { name: ticketName, exact: true });
+    await expect(heading.locator("../..").getByText("Out of Stock", { exact: true })).toBeVisible();
+    await heading.click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByRole("button", { name: "BUY", exact: true })).toBeDisabled();
+}
+
 export async function checkDashboardTicket(page: Page, title: string, participantId: string) {
     await page.goto("/dashboard");
     const card = page.locator(".MuiCard-root").filter({ hasText: title });

@@ -14,7 +14,11 @@ export async function bookEventSetup(page: Page, eventId: string) {
     await page.goto(`/calendar-post?event_id=${eventId}`);
     await openVolunteer(page);
     await checkSkilledTaskUnavailable(page);
-    await taskCard(page, "Event Setup").getByRole("button", { name: "Book this shift" }).click();
+    await bookShift(page, "Event Setup");
+}
+
+export async function bookShift(page: Page, name: string) {
+    await taskCard(page, name).getByRole("button", { name: "Book this shift" }).click();
     const confirmation = page.getByRole("dialog");
     await expect(
         confirmation.getByText("You will get a volunteer ticket", { exact: false }),
@@ -23,17 +27,16 @@ export async function bookEventSetup(page: Page, eventId: string) {
     await expect(page.getByText("Volunteer shift booked", { exact: true })).toBeVisible();
 }
 
-export async function checkVolunteerAssignment(page: Page) {
+export async function checkVolunteerAssignment(page: Page, name: string) {
     await page.reload();
     const menu = page.getByRole("dialog");
     await expect(menu.getByRole("tab", { name: "My shifts", selected: true })).toBeVisible();
-    await expect(menu.getByText("Event Setup", { exact: true })).toBeVisible();
+    await expect(menu.getByText(name, { exact: true })).toBeVisible();
     await expect(menu.getByRole("button", { name: "Cancel shift booking" })).toBeVisible();
     await menu.getByRole("button", { name: "Close" }).click();
-    await checkSkilledTaskUnavailable(page);
 }
 
-async function checkSkilledTaskUnavailable(page: Page) {
+export async function checkSkilledTaskUnavailable(page: Page) {
     const task = taskCard(page, "Skilled task");
     await expect(
         task.getByText("You don't have the skills for this shift yet. Contact us to learn!"),
