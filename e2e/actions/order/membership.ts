@@ -1,0 +1,53 @@
+import { expect, type Page } from "@playwright/test";
+
+export async function orderMembership(page: Page, membershipName: string) {
+    await page.goto("/profile");
+    await page.getByRole("button", { name: "Activate membership" }).click();
+    await page.getByRole("heading", { name: membershipName, exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("button", { name: "BUY", exact: true }).click();
+    await expect(page).toHaveURL(/\/order\?order_id=/);
+    await expect(page.getByRole("heading", { name: "Order Summary" })).toBeVisible();
+    await expect(page.getByRole("row", { name: new RegExp(membershipName) })).toBeVisible();
+
+    const orderId = new URL(page.url()).searchParams.get("order_id");
+    if (!orderId) throw new Error("Order URL does not contain an order ID.");
+    return orderId;
+}
+
+export async function acceptOrderTerms(page: Page) {
+    await page.getByRole("checkbox").nth(0).check();
+    await page.getByRole("checkbox").nth(1).check();
+}
+
+export async function confirmManualPayment(page: Page) {
+    await page.getByRole("button", { name: "pay", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Confirm payment" }).click();
+    await expect(page.getByText("Confirmed order payment", { exact: true })).toBeVisible();
+    await expect(page.getByText("Status: Payment Confirmed", { exact: true })).toBeVisible();
+}
+
+export async function payWithSwedbankTestCard(page: Page, orderId: string) {
+    await page.getByRole("button", { name: "pay", exact: true }).click();
+    const paymentMenu = page.frameLocator('iframe[title="Payment menu"]');
+    await paymentMenu.getByRole("button", { name: "Card", exact: true }).click();
+    const card = paymentMenu.frameLocator('iframe[title="Pay by Card"]');
+    await card.getByRole("textbox", { name: "Card number" }).fill("4925000000000004");
+    const expiryYear = String((new Date().getFullYear() + 2) % 100).padStart(2, "0");
+    await card.getByRole("textbox", { name: "Expiry (MM/YY)" }).fill(`12${expiryYear}`);
+    await card.getByRole("textbox", { name: "CVV (3-4 digits)" }).fill("123");
+    await card.getByRole("button", { name: /Pay by Card/ }).click();
+    await expect(page).toHaveURL(new RegExp(`/order\\?order_id=${orderId}`), { timeout: 60_000 });
+    await expect(page.getByText("Status: Completed", { exact: true })).toBeVisible({
+        timeout: 30_000,
+    });
+}
+
+export async function markOrderPaid(page: Page, orderId: string) {
+    await page.goto("/orders");
+    await page.locator(`[role="row"][data-id="${orderId}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/order\\?order_id=${orderId}`));
+    await page.getByRole("button", { name: "Mark as paid" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Proceed" }).click();
+    await expect(page.getByText("Status: Completed", { exact: true })).toBeVisible();
+}

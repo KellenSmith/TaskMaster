@@ -143,7 +143,10 @@ const createSwedbankPaymentRequest = async (
         `${process.env.SWEDBANK_BASE_URL}/psp/paymentorders`,
         requestBody,
     );
-    if (!response.ok) throw new Error(`Swedbank Pay request failed: ${await response.text()}`);
+    if (!response.ok)
+        throw new Error(
+            `Swedbank Pay request failed: ${response.status} ${response.statusText}: ${await response.text()}`,
+        );
 
     const responseData: PaymentOrderResponse = await response.json();
     const redirectOperation = responseData.operations.find((op) => op.rel === "redirect-checkout");

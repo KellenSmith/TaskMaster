@@ -131,6 +131,11 @@ Assertions:
 
 ### Flow 4: Activate membership for new member
 
+**Status:** The manual-payment case is implemented and verified in
+`e2e/04-activate-membership.missing-swedbank-token.spec.ts`. The Swedbank
+checkout test is implemented in `e2e/04-activate-membership.spec.ts` but has
+not yet been verified against the provider.
+
 Preconditions:
 - Validated member is logged in.
 - Membership has not yet been activated.
