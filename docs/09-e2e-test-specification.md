@@ -74,6 +74,8 @@ Assertions:
 
 ### Flow 2: Create second user (member)
 
+**Status: Implemented** in `e2e/02-second-user.spec.ts`.
+
 Preconditions:
 - Admin user exists.
 - A second valid email address is available.
