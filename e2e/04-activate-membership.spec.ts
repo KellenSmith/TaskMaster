@@ -12,6 +12,9 @@ test.use({ actionTimeout: 15_000 });
 
 test("a member activates a paid membership with Swedbank Pay", async ({ page, signInAs }) => {
     test.setTimeout(120_000);
+    if (!process.env.SWEDBANK_PAY_ACCESS_TOKEN?.trim()) {
+        throw new Error("SWEDBANK_PAY_ACCESS_TOKEN is required for the Swedbank E2E test.");
+    }
     let memberId: string | undefined;
     let membershipId: string | undefined;
 

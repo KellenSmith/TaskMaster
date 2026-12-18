@@ -28,8 +28,21 @@ After checking the target in `.env`, explicitly confirm each run:
 
 ```sh
 E2E_ALLOW_DATABASE_RESET=1 pnpm test:e2e
+E2E_ALLOW_DATABASE_RESET=1 pnpm test:e2e:manual
+E2E_ALLOW_DATABASE_RESET=1 pnpm test:e2e:swedbank
 E2E_ALLOW_DATABASE_RESET=1 pnpm test:e2e:ui
 ```
+
+`test:e2e` (also available as `test:e2e:all` or `test:e2e:swedbank`) runs
+all specs, including both payment variants. It requires a Swedbank test token,
+resets the database twice, and stores the manual-variant results under
+`test-results/manual-payment`. Both runs execute even if the first fails, and
+the command fails if either run fails.
+
+`test:e2e:manual` runs all flows without Swedbank, ignoring any configured
+Swedbank token and excluding only the Swedbank-specific spec. It resets the
+database once. `test:e2e:ui` opens only the default configuration, which
+excludes manual-payment specs.
 
 Port 3001 must be free. The server uses `.next-e2e` so an existing development
 server can continue running, but both servers may access the same database.
@@ -58,15 +71,15 @@ Configured payment and blob services are real external services, not mocks.
 Verify that their `.env` credentials point to test resources before using them.
 Real Swedbank callbacks also require a publicly reachable callback URL; the
 local server alone does not provide one.
-The manual-payment configuration clears only the Swedbank access token:
+To run only the manual-payment variant specs rather than all flows:
 
 ```sh
 E2E_ALLOW_DATABASE_RESET=1 pnpm exec playwright test -c e2e/playwright.missing-swedbank-token.config.ts
 ```
 
-It runs only `*.missing-swedbank-token.spec.ts` files, which the default
-configuration excludes. See [the E2E specification](09-e2e-test-specification.md)
-for the planned UAT flows.
+That configuration runs only `*.missing-swedbank-token.spec.ts` files. Both
+manual-payment configurations clear the Swedbank access token. See
+[the E2E specification](09-e2e-test-specification.md) for the UAT flows.
 
 ## Patterns
 
