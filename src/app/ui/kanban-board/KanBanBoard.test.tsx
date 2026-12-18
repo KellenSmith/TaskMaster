@@ -102,9 +102,11 @@ describe("KanBanBoard", () => {
     });
 
     it("renders event prompt and defaults to toDo status for non-admin/host event board", async () => {
-        await renderKanban({ eventPromise: Promise.resolve(event) });
+        const eventPromise = Promise.resolve(event);
+        await renderKanban({ eventPromise });
 
         expect(screen.getByText("Want to volunteer? Book a shift!")).toBeInTheDocument();
+        expect(kanbanMenuMock).toHaveBeenCalledWith(expect.objectContaining({ eventPromise }));
         expect(screen.getByTestId("column-toDo")).toBeInTheDocument();
         expect(screen.queryByTestId("column-inProgress")).not.toBeInTheDocument();
         expect(screen.queryByTestId("column-inReview")).not.toBeInTheDocument();
