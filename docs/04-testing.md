@@ -18,7 +18,7 @@ We use Vitest and Testing Library.
 
 Playwright uses Chromium and starts its own Next.js server at
 `http://localhost:3001`. Install the browser with
-`pnpm exec playwright install chromium`. Flow 7 also requires `pdftotext`
+`pnpm exec playwright install chromium`. Flows 7 and 16 also require `pdftotext`
 (provided by Poppler, e.g. the `poppler-utils` package on Debian/Ubuntu).
 
 **Every E2E run resets `DIRECT_DATABASE_URL` and permanently deletes its data.**
@@ -38,7 +38,7 @@ Mail is captured locally rather than sent. Each run writes private JSON files
 under `.e2e-mail/`; they can contain sign-in links and are retained for
 inspection. Remove the run directories when no longer needed.
 
-The suite includes an infrastructure check and the first fifteen UAT flows.
+The suite includes an infrastructure check and the first sixteen UAT flows.
 Flows 11 and 15 run in the manual-payment configuration.
 Flow 9 has been verified with a local blob-service substitute, but its real
 blob-service upload still needs verification.

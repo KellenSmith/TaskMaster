@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import { useMediaQuery } from "@mui/material";
 import EventDetails from "./EventDetails";
 import { useUserContext } from "../../context/UserContext";
-import { Language } from "../../../prisma/generated/enums";
+import { EventStatus, Language } from "../../../prisma/generated/enums";
 import { formatUtcDateToTimezone } from "../../ui/utils";
 import { taskFieldLabels } from "../../ui/form/LanguageTranslations";
 import LocalizationContextProvider from "../../context/LocalizationContext";
@@ -131,6 +131,32 @@ describe("EventDetails", () => {
         await renderEventDetails({ description: "Detailed event body" });
 
         expect(screen.getByText("Detailed event body")).toBeInTheDocument();
+    });
+
+    it("updates the displayed description when the event changes", async () => {
+        const event = {
+            id: "event-1",
+            title: "Event",
+            location_id: null,
+            location: null,
+            start_time: baseEvent.start_time,
+            end_time: baseEvent.end_time,
+            description: "Original description",
+            max_participants: 4,
+            status: EventStatus.published,
+            tags: [],
+            host_id: null,
+        };
+        const renderDetails = (description: string) => (
+            <LocalizationContextProvider>
+                <EventDetails eventPromise={Promise.resolve({ ...event, description })} />
+            </LocalizationContextProvider>
+        );
+        const rendered = await act(async () => render(renderDetails("Original description")));
+        expect(screen.getByText("Original description")).toBeInTheDocument();
+        await act(async () => rendered.rerender(renderDetails("Updated description")));
+        expect(await screen.findByText("Updated description")).toBeInTheDocument();
+        expect(screen.queryByText("Original description")).not.toBeInTheDocument();
     });
 
     it("renders translated labels in swedish", async () => {

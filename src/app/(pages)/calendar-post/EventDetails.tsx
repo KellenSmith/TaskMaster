@@ -87,7 +87,11 @@ const EventDetails = ({ eventPromise }: EventDetailsProps) => {
                             </Box>
                         )}
                     </Stack>
-                    <RichTextField editMode={false} defaultValue={event.description} />
+                    <RichTextField
+                        key={event.description}
+                        editMode={false}
+                        defaultValue={event.description}
+                    />
                 </Stack>
             </Paper>
         </Stack>
