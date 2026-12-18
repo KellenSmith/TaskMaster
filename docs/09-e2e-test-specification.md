@@ -239,6 +239,8 @@ Assertions:
 
 ### Flow 8: Create and publish an event
 
+**Status: Implemented** in `e2e/08-create-publish-event.spec.ts`.
+
 Preconditions:
 - Admin and member accounts exist.
 - A location named `Test Location` exists.
@@ -299,15 +301,17 @@ Event creation and approval are covered in Flow 10.
 Preconditions:
 - Member can create events.
 - A location named `Test Location` exists.
-- Organization settings include a valid event manager email. Because of this, creating (saving) an event sends it for approval; saving as a draft and submitting for approval are the same action.
+- Organization settings include a valid event manager email. Because of this, creating (saving) an event saves it as draft rather than published.
 
 Steps:
 1. Log in as the member and create an event titled `Test Event for Approval` at `Test Location` on the same future date as in Flow 8. Save it.
-2. Log in as admin.
-3. Publish the pending event.
+2. Submit the event for approval.
+3. Log in as admin.
+4. Publish the pending event.
 
 Expected results:
-- The event is pending approval until published.
+- Event is saved as draft initially.
+- When submitted for approval, he event is pending approval until published.
 - The event manager receives an email when the event is sent for approval.
 - The event creator (host) receives an email when the event is published.
 - Before publishing, the event is visible to the creator in the calendar and on the event page.
