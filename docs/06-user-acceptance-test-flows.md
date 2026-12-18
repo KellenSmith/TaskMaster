@@ -322,7 +322,7 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 
 1. Log in with the eventParticipant account.
 2. Navigate to the calendar page.
-3. Find the "Test Event" event and click "Participants"-tab in the event view.
+3. Find the "Test Event" event and click the "Tickets" tab in the event view.
 4. Leave the participant list.
 
 **Expected Results:**
