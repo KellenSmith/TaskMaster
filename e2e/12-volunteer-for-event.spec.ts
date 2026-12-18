@@ -1,6 +1,10 @@
 import { test, expect, prisma } from "./fixtures";
 import { checkEventTicket } from "./actions/events/tickets";
-import { bookEventSetup, checkVolunteerAssignment } from "./actions/events/volunteer";
+import {
+    bookEventSetup,
+    checkSkilledTaskUnavailable,
+    checkVolunteerAssignment,
+} from "./actions/events/volunteer";
 import {
     assignMembership,
     createEvent,
@@ -89,7 +93,8 @@ test("a member books an event shift and receives a volunteer ticket", async ({
         expect(participants).toHaveLength(1);
         expect(participants[0].ticket.product_id).toBe(ticket.id);
         expect(participants[0].ticket.type).toBe("volunteer");
-        await checkVolunteerAssignment(page);
+        await checkVolunteerAssignment(page, "Event Setup");
+        await checkSkilledTaskUnavailable(page);
         await checkEventTicket(page, event.id, ticketName);
     } finally {
         if (hostId) await deleteEventsHostedBy(hostId);
