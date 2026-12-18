@@ -21,7 +21,7 @@ export async function verifyAdminProfile(page: Page, membershipName: string, exp
 }
 
 export async function verifyAdminNavigation(page: Page) {
-    await page.getByRole("button", { name: "open navigation" }).click();
+    await openNavigation(page);
     await expect(page.getByText("Admins only", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "enter edit mode" })).toBeVisible();
     for (const name of [
@@ -54,16 +54,32 @@ export async function verifyPendingMemberProfile(page: Page) {
 }
 
 export async function verifyPendingMemberNavigation(page: Page) {
+    await verifyMemberNavigation(page, ["Home", "Contact", "Profile"]);
+}
+
+export async function verifyValidatedMemberProfile(page: Page) {
+    await expect(page).toHaveURL(/\/profile(?:\?.*)?$/);
+    await expect(page.getByText("Expired membership", { exact: true })).toBeVisible();
+    await expect(page.getByText("Welcome! Activate your membership to get started")).toBeVisible();
+}
+
+export async function verifyValidatedMemberNavigation(page: Page) {
+    await verifyMemberNavigation(page, ["Home", "Contact", "Profile", "Shop"]);
+}
+
+async function verifyMemberNavigation(page: Page, expected: string[]) {
+    await openNavigation(page);
+    await expect(page.getByRole("dialog").getByRole("listitem").getByRole("button")).toHaveText(
+        expected,
+    );
+}
+
+export async function openNavigation(page: Page) {
     await page.getByRole("button", { name: "open navigation" }).click();
-    await expect(page.getByRole("dialog").getByRole("listitem").getByRole("button")).toHaveText([
-        "Home",
-        "Contact",
-        "Profile",
-    ]);
 }
 
 export async function logOut(page: Page) {
     await page.getByRole("button", { name: "Logout", exact: true }).click();
-    await page.getByRole("button", { name: "open navigation" }).click();
+    await openNavigation(page);
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
 }

@@ -102,6 +102,8 @@ Assertions:
 
 ### Flow 3: Validate membership for new member
 
+**Status: Implemented** in `e2e/03-validate-member.spec.ts`.
+
 Preconditions:
 - Admin user is logged in.
 - A pending member exists.
