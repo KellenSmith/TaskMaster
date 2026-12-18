@@ -2,7 +2,7 @@
 
 
 ## Main components
-- **Runner**: playwright.default.config.ts configures the server, browser and traces. A separate configuration tests the missing-payment-token case.
+- **Runner**: `pnpm test:e2e` runs all specs with both payment variants; `pnpm test:e2e:manual` runs all flows without Swedbank. See [testing documentation](../docs/04-testing.md) for reset and external-service requirements.
 - **Fixtures**: fixtures.ts provides sign-in and cleanup for explicitly registered test blobs.
 - **Test data**: seed.ts creates members, memberships, events and related records.
 - **Authentication**: session.ts creates a signed session directly; mail helpers also support testing the real magic-link flow.
