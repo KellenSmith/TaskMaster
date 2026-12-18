@@ -14,7 +14,7 @@ This document is the executable specification for the headless Playwright end-to
 
 ## 2. Test harness assumptions
 
-- Base URL: `http://127.0.0.1:3001`
+- Base URL: `http://localhost:3001`
 - App startup: `next dev` via Playwright `webServer`, using a separate `.next-e2e` build directory
 - Auth: real email magic-link flow for first-time user sign in and login recovery
 - Mail capture: one JSON file per message in `.e2e-mail`
@@ -40,6 +40,8 @@ Test-specific names should follow the same pattern for readability and determini
 ## 4. UAT flow coverage
 
 ### Flow 1: Create first user (admin)
+
+**Status: Implemented** in `e2e/01-first-user.spec.ts`.
 
 Preconditions:
 - Empty user table, or DB has been reset.
