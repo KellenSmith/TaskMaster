@@ -3,6 +3,7 @@ import {
     checkCalendarDraft,
     checkEventDetails,
     createEvent,
+    futureEventDate,
     publishEvent,
 } from "./actions/events/create";
 import {
@@ -19,21 +20,14 @@ import {
     createMember,
     createMembership,
     createSkillBadge,
+    deleteEventsHostedBy,
 } from "./support/db/seed";
 
 test.use({ actionTimeout: 10_000 });
 
 test("a member creates and publishes an event without approval", async ({ page, signInAs }) => {
     test.setTimeout(120_000);
-    const dateParts = new Intl.DateTimeFormat("en-US", {
-        timeZone: process.env.NEXT_PUBLIC_TIMEZONE || "Europe/Stockholm",
-        year: "numeric",
-        month: "numeric",
-    }).formatToParts(new Date());
-    const year = Number(dateParts.find((part) => part.type === "year")?.value);
-    const month = Number(dateParts.find((part) => part.type === "month")?.value);
-    const future = new Date(Date.UTC(year, month, 10));
-    const date = { year: future.getUTCFullYear(), month: future.getUTCMonth() + 1, day: 10 };
+    const date = futureEventDate();
     const userIds: string[] = [];
     let hostId: string | undefined;
     let membershipId: string | undefined;
@@ -103,21 +97,7 @@ test("a member creates and publishes an event without approval", async ({ page, 
         expect(ticket.product.price).toBe(10000);
     } finally {
         try {
-            if (hostId) {
-                const events = await prisma.event.findMany({
-                    where: { host_id: hostId },
-                    include: { tickets: true },
-                });
-                for (const event of events) {
-                    await prisma.eventParticipant.deleteMany({
-                        where: { ticket: { event_id: event.id } },
-                    });
-                    await prisma.event.delete({ where: { id: event.id } });
-                    await prisma.product.deleteMany({
-                        where: { id: { in: event.tickets.map((ticket) => ticket.product_id) } },
-                    });
-                }
-            }
+            if (hostId) await deleteEventsHostedBy(hostId);
             if (locationId) await prisma.location.deleteMany({ where: { id: locationId } });
             if (badgeId) await prisma.skillBadge.deleteMany({ where: { id: badgeId } });
             await prisma.user.deleteMany({ where: { id: { in: userIds } } });

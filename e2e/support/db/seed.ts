@@ -84,3 +84,17 @@ export function createTicket(eventId: string, overrides: Partial<Prisma.ProductC
 export function reserveEvent(userId: string, eventId: string) {
     return prisma.eventReserve.create({ data: { user_id: userId, event_id: eventId } });
 }
+
+export async function deleteEventsHostedBy(hostId: string) {
+    const events = await prisma.event.findMany({
+        where: { host_id: hostId },
+        include: { tickets: true },
+    });
+    for (const event of events) {
+        await prisma.eventParticipant.deleteMany({ where: { ticket: { event_id: event.id } } });
+        await prisma.event.delete({ where: { id: event.id } });
+        await prisma.product.deleteMany({
+            where: { id: { in: event.tickets.map((ticket) => ticket.product_id) } },
+        });
+    }
+}

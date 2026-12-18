@@ -2,6 +2,18 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 type EventDate = { year: number; month: number; day: number };
 
+export function futureEventDate(): EventDate {
+    const dateParts = new Intl.DateTimeFormat("en-US", {
+        timeZone: process.env.NEXT_PUBLIC_TIMEZONE || "Europe/Stockholm",
+        year: "numeric",
+        month: "numeric",
+    }).formatToParts(new Date());
+    const year = Number(dateParts.find((part) => part.type === "year")?.value);
+    const month = Number(dateParts.find((part) => part.type === "month")?.value);
+    const future = new Date(Date.UTC(year, month, 10));
+    return { year: future.getUTCFullYear(), month: future.getUTCMonth() + 1, day: 10 };
+}
+
 async function setDate(field: Locator, date: EventDate) {
     await field.getByRole("spinbutton", { name: "Day" }).fill(String(date.day));
     await field.getByRole("spinbutton", { name: "Year" }).fill(String(date.year));
@@ -20,11 +32,11 @@ export async function checkEventDetails(page: Page) {
     await dialog.getByRole("button", { name: "Cancel" }).click();
 }
 
-export async function createEvent(page: Page, date: EventDate) {
+export async function createEvent(page: Page, date: EventDate, title = "Test Event") {
     await page.goto("/calendar");
     await page.getByRole("button", { name: "Create event" }).click();
     const dialog = page.getByRole("dialog");
-    await dialog.getByRole("textbox", { name: "Title" }).fill("Test Event");
+    await dialog.getByRole("textbox", { name: "Title" }).fill(title);
     await dialog.getByRole("combobox", { name: "Location" }).click();
     await page.getByRole("option", { name: "Test Location", exact: true }).click();
     await setDate(dialog.getByRole("group", { name: "Start time" }), date);
@@ -41,12 +53,16 @@ export async function createEvent(page: Page, date: EventDate) {
     return eventId;
 }
 
-export async function checkCalendarDraft(page: Page, visible: boolean, date: EventDate) {
+async function openCalendarMonth(page: Page, date: EventDate) {
     await page.goto("/calendar");
     await page.getByTestId("ArrowRightIcon").locator("..").click();
     await expect(
         page.getByText(`${date.year}/${String(date.month).padStart(2, "0")}`),
     ).toBeVisible();
+}
+
+export async function checkCalendarDraft(page: Page, visible: boolean, date: EventDate) {
+    await openCalendarMonth(page, date);
     const event = page.getByText("Test Event", { exact: true });
     if (visible) {
         await expect(event).toBeVisible();
@@ -55,6 +71,24 @@ export async function checkCalendarDraft(page: Page, visible: boolean, date: Eve
             page.getByText("This is an event draft and is only visible to the host"),
         ).toBeVisible();
     } else await expect(event).toHaveCount(0);
+}
+
+export async function submitForApproval(page: Page) {
+    await page.getByTestId("MoreHorizIcon").locator("..").click();
+    await page.getByRole("button", { name: "Submit for approval" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Proceed" }).click();
+    await expect(page.getByText("Submitted for approval", { exact: true })).toBeVisible();
+}
+
+export async function checkPendingOnCalendar(page: Page, date: EventDate, title: string) {
+    await openCalendarMonth(page, date);
+    const event = page.getByText(title, { exact: true });
+    await expect(event).toBeVisible();
+    await event.click();
+    await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+    await expect(
+        page.getByText("This event will be visible to members once approved by an admin."),
+    ).toBeVisible();
 }
 
 export async function publishEvent(page: Page, eventId: string) {

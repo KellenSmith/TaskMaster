@@ -301,6 +301,8 @@ Event creation and approval are covered in Flow 10.
 
 ### Flow 10: Create event for approval
 
+**Status: Implemented** in `e2e/10-create-event-for-approval.spec.ts`.
+
 Preconditions:
 - Member can create events.
 - A location named `Test Location` exists.
@@ -314,14 +316,14 @@ Steps:
 
 Expected results:
 - Event is saved as draft initially.
-- When submitted for approval, he event is pending approval until published.
+- When submitted for approval, the event is pending approval until published.
 - The event manager receives an email when the event is sent for approval.
 - The event creator (host) receives an email when the event is published.
 - Before publishing, the event is visible to the creator in the calendar and on the event page.
 
 Assertions:
 - Event is in pending/approval state before publish.
-- Event manager receives a notification email on creation.
+- Event manager receives a notification email on submission for approval.
 - Event host receives a notification email on publish.
 - The pending event is visible to the creator in the calendar and on the event page.
 - The event is published afterwards.
