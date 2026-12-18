@@ -438,15 +438,17 @@ Assertions:
 
 ### Flow 15: Leave the participant list
 
+**Status: Implemented** in `e2e/15-leave-participant-list.missing-swedbank-token.spec.ts` (manual-payment configuration).
+
 Preconditions:
 - EventParticipant account exists and is on the participant list.
 - EventReserve account exists and is waiting for a spot.
 
 Steps:
 1. Log in as eventParticipant.
-2. Open the event participant tab.
+2. Open the event Tickets tab.
 3. Leave the participant list.
-4. Verify the participant is removed.
+4. Log in as admin and verify the participant is removed from the Participants tab.
 5. Log in as eventReserve and buy the newly available ticket.
 
 Expected results:
