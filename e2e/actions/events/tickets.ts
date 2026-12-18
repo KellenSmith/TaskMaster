@@ -1,5 +1,14 @@
 import { expect, type Page } from "@playwright/test";
 
+export async function leaveEvent(page: Page, eventId: string) {
+    await page.goto(`/calendar-post?event_id=${eventId}`);
+    await page.getByRole("tab", { name: "Tickets" }).click();
+    await page.getByRole("button", { name: "Leave Participant List" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Proceed" }).click();
+    await expect(page.getByText("You have left the event", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Leave Participant List" })).toHaveCount(0);
+}
+
 export async function orderEventTicket(page: Page, eventId: string, ticketName: string) {
     await page.goto(`/calendar-post?event_id=${eventId}`);
     await page.getByRole("tab", { name: "Tickets" }).click();
