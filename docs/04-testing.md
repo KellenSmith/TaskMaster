@@ -37,7 +37,7 @@ Mail is captured locally rather than sent. Each run writes private JSON files
 under `.e2e-mail/`; they can contain sign-in links and are retained for
 inspection. Remove the run directories when no longer needed.
 
-The suite includes an infrastructure check and the first UAT flow. Place E2E
+The suite includes an infrastructure check and the first two UAT flows. Place E2E
 specs under `e2e/` with a `.spec.ts` suffix; Vitest excludes that directory.
 Use `e2e/fixtures.ts` for session and blob-cleanup fixtures,
 `e2e/support/db/seed.ts` for data factories, and

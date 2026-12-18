@@ -25,7 +25,11 @@ export async function readCapturedMail(): Promise<CapturedMail[]> {
     );
 }
 
-export async function waitForMail(recipient: string, subject?: string): Promise<CapturedMail> {
+export async function waitForMail(
+    recipient: string,
+    subject?: string,
+    excludeMessageIds: ReadonlySet<string> = new Set(),
+): Promise<CapturedMail> {
     let found: CapturedMail | undefined;
     await expect
         .poll(async () => {
@@ -33,7 +37,8 @@ export async function waitForMail(recipient: string, subject?: string): Promise<
             found = messages.find(
                 (message) =>
                     message.recipients.includes(recipient) &&
-                    (subject === undefined || message.subject === subject),
+                    (subject === undefined || message.subject === subject) &&
+                    !excludeMessageIds.has(message.messageId),
             );
             return Boolean(found);
         })

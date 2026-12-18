@@ -45,6 +45,23 @@ export async function verifyAdminNavigation(page: Page) {
     }
 }
 
+export async function verifyPendingMemberProfile(page: Page) {
+    await expect(page).toHaveURL(/\/profile(?:\?.*)?$/);
+    await expect(
+        page.getByText("Your membership is awaiting validation by an admin"),
+    ).toBeVisible();
+    await expect(page.getByText("Awaiting validation", { exact: true })).toBeVisible();
+}
+
+export async function verifyPendingMemberNavigation(page: Page) {
+    await page.getByRole("button", { name: "open navigation" }).click();
+    await expect(page.getByRole("dialog").getByRole("listitem").getByRole("button")).toHaveText([
+        "Home",
+        "Contact",
+        "Profile",
+    ]);
+}
+
 export async function logOut(page: Page) {
     await page.getByRole("button", { name: "Logout", exact: true }).click();
     await page.getByRole("button", { name: "open navigation" }).click();
