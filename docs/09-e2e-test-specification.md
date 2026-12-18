@@ -275,6 +275,9 @@ Task start/end times are covered by lower-level unit tests and are not checked h
 
 ### Flow 9: Edit organization settings
 
+**Status: Implemented** in `e2e/09-edit-organization-settings.spec.ts`; verified
+with a local blob-service substitute. The real blob-service upload remains unverified.
+
 Preconditions:
 - Admin is logged in.
 
