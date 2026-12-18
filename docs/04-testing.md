@@ -37,7 +37,7 @@ Mail is captured locally rather than sent. Each run writes private JSON files
 under `.e2e-mail/`; they can contain sign-in links and are retained for
 inspection. Remove the run directories when no longer needed.
 
-The suite includes an infrastructure check, the first three UAT flows, and Flow 4.
+The suite includes an infrastructure check and the first five UAT flows.
 The Flow 4 manual-payment variant has been verified; the configured Swedbank
 checkout variant still needs verification against the test provider. It uses a
 [public Swedbank test card](https://developer.swedbankpay.com/checkout-v3/test-data/#misc-cards)
