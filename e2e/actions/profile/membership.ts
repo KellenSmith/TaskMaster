@@ -67,6 +67,15 @@ export async function verifyValidatedMemberNavigation(page: Page) {
     await verifyMemberNavigation(page, ["Home", "Contact", "Profile", "Shop"]);
 }
 
+export async function verifyActiveMember(page: Page, membershipName: string) {
+    await page.goto("/profile");
+    await expect(page.getByText("Active membership", { exact: true })).toBeVisible();
+    await expect(page.getByText(membershipName, { exact: true })).toBeVisible();
+    await openNavigation(page);
+    await expect(page.getByRole("button", { name: "Calendar", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "To do", exact: true })).toBeVisible();
+}
+
 async function verifyMemberNavigation(page: Page, expected: string[]) {
     await openNavigation(page);
     await expect(page.getByRole("dialog").getByRole("listitem").getByRole("button")).toHaveText(

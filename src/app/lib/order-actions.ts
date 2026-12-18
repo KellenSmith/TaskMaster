@@ -102,7 +102,7 @@ export const userConfirmOrderPayment = async (orderId: string): Promise<void> =>
         },
     });
 
-    if (!isUserAdmin(loggedInUser) || loggedInUser.id !== order.user_id)
+    if (loggedInUser.id !== order.user_id && !isUserAdmin(loggedInUser))
         throw new Error("User does not have permission to confirm payment for this order");
 
     // Only allow confirming payment for pending orders
