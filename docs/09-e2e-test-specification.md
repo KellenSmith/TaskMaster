@@ -7,7 +7,7 @@ This document is the executable specification for the headless Playwright end-to
 - Local-only tests against the Next.js app running on the dev server.
 - Real app behavior. No mock payment callback, no fake backend responses.
 - Mail is isolated with a fake nodemailer transport. Tests only verify that the correct link or notification was generated for the correct recipient.
-- Database state is reset for every run via `globalSetup`.
+- Database state is reset once per run before the E2E server starts.
 - Each spec seeds only what it needs and avoids depending on another spec's data.
 - Selectors live in `e2e/actions/*.ts`, not in spec files.
 - Specs read like UAT steps and assert on end-state, not implementation details.
@@ -15,13 +15,13 @@ This document is the executable specification for the headless Playwright end-to
 ## 2. Test harness assumptions
 
 - Base URL: `http://127.0.0.1:3001`
-- App startup: `next dev` via Playwright `webServer`
+- App startup: `next dev` via Playwright `webServer`, using a separate `.next-e2e` build directory
 - Auth: real email magic-link flow for first-time user sign in and login recovery
 - Mail capture: one JSON file per message in `.e2e-mail`
-- DB reset: `prisma migrate reset --force` before each run
-- Blob uploads: real dev blob store; cleanup in teardown
-- The default suite runs with the Swedbank Pay test API settings, including `SWEDBANK_PAY_ACCESS_TOKEN`, defined in `.env`. Run it with `pnpm exec playwright test -c e2e/playwright.default.config.ts`.
-- The missing-token manual-payment case is isolated from the default suite and runs with `pnpm exec playwright test -c e2e/playwright.missing-swedbank-token.config.ts`.
+- DB reset: `prisma migrate reset --force` before each run, only when `E2E_ALLOW_DATABASE_RESET=1` is set. This erases the database in `DIRECT_DATABASE_URL`.
+- Blob uploads: real dev blob store; tests register their own uploads for cleanup with the `trackBlob` fixture
+- The default suite runs with the Swedbank Pay test API settings, including `SWEDBANK_PAY_ACCESS_TOKEN`, defined in `.env`. Run it with `E2E_ALLOW_DATABASE_RESET=1 pnpm exec playwright test -c e2e/playwright.default.config.ts`.
+- The missing-token manual-payment case is isolated from the default suite and runs with `E2E_ALLOW_DATABASE_RESET=1 pnpm exec playwright test -c e2e/playwright.missing-swedbank-token.config.ts`.
 
 ## 3. Test data model
 
@@ -481,7 +481,7 @@ The following mapping is required for implementation:
 - `e2e/actions/calendar/*.ts` and `e2e/actions/calendar-post/*.ts` cover event, task, ticket, participant and reserve flows.
 - `e2e/actions/order/pay-order.ts` covers the Swedbank Pay + Swish flow.
 - `e2e/support/mail/read-mail.ts` extracts the correct URLs from fake mail.
-- `e2e/support/db/seed/*.ts` provides reusable test data factories.
+- `e2e/support/db/seed.ts` provides reusable test data factories.
 - `e2e/support/auth/session.ts` mints sessions where that is simpler than magic-link login.
 
 ## 6. Acceptance criteria for the spec

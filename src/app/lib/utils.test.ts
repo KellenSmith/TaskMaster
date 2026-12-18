@@ -32,6 +32,23 @@ describe("utils", () => {
     });
 
     describe("getAbsoluteUrl", () => {
+        it("uses the E2E base URL in development", () => {
+            vi.stubEnv("NODE_ENV", "development");
+            vi.stubEnv("NEXT_PUBLIC_E2E_BASE_URL", "http://127.0.0.1:3001");
+
+            expect(getAbsoluteUrl(["profile"])).toBe("http://127.0.0.1:3001/profile");
+            vi.unstubAllEnvs();
+        });
+
+        it("ignores the E2E base URL in production", () => {
+            vi.stubEnv("NODE_ENV", "production");
+            vi.stubEnv("NEXT_PUBLIC_E2E_BASE_URL", "http://127.0.0.1:3001");
+            vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "production.example.com");
+
+            expect(getAbsoluteUrl(["profile"])).toBe("https://production.example.com/profile");
+            vi.unstubAllEnvs();
+        });
+
         it("builds absolute urls using VERCEL_URL", () => {
             const result = getAbsoluteUrl(["calendar"], { view: "month" });
             expect(result).toBe(`https://${testdata.env.VERCEL_URL}/calendar?view=month`);

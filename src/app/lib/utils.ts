@@ -30,7 +30,9 @@ export const getAbsoluteUrl = (
 ): string => {
     let baseUrl = "";
 
-    if (
+    if (process.env.NODE_ENV !== GlobalConstants.PRODUCTION && process.env.NEXT_PUBLIC_E2E_BASE_URL)
+        baseUrl = process.env.NEXT_PUBLIC_E2E_BASE_URL;
+    else if (
         process.env.NODE_ENV === GlobalConstants.PRODUCTION &&
         process.env.VERCEL_PROJECT_PRODUCTION_URL
     )
