@@ -38,7 +38,7 @@ Mail is captured locally rather than sent. Each run writes private JSON files
 under `.e2e-mail/`; they can contain sign-in links and are retained for
 inspection. Remove the run directories when no longer needed.
 
-The suite includes an infrastructure check and the first sixteen UAT flows.
+The suite includes an infrastructure check and all seventeen UAT flows.
 Flows 11 and 15 run in the manual-payment configuration.
 Flow 9 has been verified with a local blob-service substitute, but its real
 blob-service upload still needs verification.

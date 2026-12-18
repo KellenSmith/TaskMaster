@@ -53,7 +53,7 @@ export async function createEvent(page: Page, date: EventDate, title = "Test Eve
     return eventId;
 }
 
-async function openCalendarMonth(page: Page, date: EventDate) {
+export async function openCalendarMonth(page: Page, date: EventDate) {
     await page.goto("/calendar");
     await page.getByTestId("ArrowRightIcon").locator("..").click();
     await expect(
