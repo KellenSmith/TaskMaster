@@ -29,7 +29,7 @@ describe("DashboardPage", () => {
 
         expect(vi.mocked(getLoggedInUser)).toHaveBeenCalledTimes(1);
         expect(page.props.name).toBe(GlobalConstants.DASHBOARD);
-        await expect(page.props.children.props.ticketInfoPromise).rejects.toThrow(TypeError);
+        await expect(page.props.children.props.ticketInfoPromise).rejects.toThrow("Unauthorized");
         expect(vi.mocked(serverRedirect)).not.toHaveBeenCalled();
         expect(vi.mocked(prisma.eventParticipant.findMany)).not.toHaveBeenCalled();
     });
