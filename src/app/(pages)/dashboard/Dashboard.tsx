@@ -11,6 +11,7 @@ import GlobalConstants from "../../GlobalConstants";
 import LanguageTranslations from "./LanguageTranslations";
 import { formatUtcDateToTimezone } from "../../ui/utils";
 import { useRouter } from "next/navigation";
+import { ticketFieldLabels } from "../../ui/form/LanguageTranslations";
 
 interface DashboardProps {
     ticketInfoPromise: Promise<
@@ -68,6 +69,9 @@ const Dashboard: React.FC<DashboardProps> = ({ ticketInfoPromise }) => {
                             }
                         >
                             <CardHeader title={eventParticipant.ticket.event.title} />
+                            <Typography variant="body2">
+                                {ticketFieldLabels[eventParticipant.ticket.type][language]}
+                            </Typography>
                             <Typography variant="body2">
                                 {eventParticipant.ticket.event.location?.name ||
                                     LanguageTranslations.noLocation[language]}
