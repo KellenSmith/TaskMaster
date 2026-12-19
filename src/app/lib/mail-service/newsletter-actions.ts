@@ -58,7 +58,7 @@ export async function processNextNewsletterBatch(jobId?: string): Promise<Proces
         if (mailResponse.error) {
             throw new Error(mailResponse.error.message);
         }
-        const acceptedTotal = mailResponse?.accepted || 0;
+        const acceptedTotal = mailResponse.accepted?.length ?? 0;
 
         const newCursor = end;
         const done = newCursor >= total;

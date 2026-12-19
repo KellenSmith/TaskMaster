@@ -96,7 +96,10 @@ describe("newsletter-actions", () => {
         mockContext.prisma.newsletterJob.findFirst.mockResolvedValue(
             buildJob({ recipients: ["a@example.com", "b@example.com", "c@example.com"] }),
         );
-        transportSendMail.mockResolvedValue({ accepted: 2 });
+        transportSendMail.mockResolvedValue({
+            accepted: ["a@example.com"],
+            rejected: ["b@example.com"],
+        });
 
         const result = await processNextNewsletterBatch();
 
@@ -116,7 +119,7 @@ describe("newsletter-actions", () => {
         });
         expect(vi.mocked(revalidateTag)).toHaveBeenCalledWith(GlobalConstants.SENDOUT, "max");
         expect(result).toEqual({
-            processed: 2,
+            processed: 1,
             done: false,
         });
     });
@@ -124,7 +127,7 @@ describe("newsletter-actions", () => {
     it("deletes job when final batch completes", async () => {
         mockContext.prisma.newsletterJob.findFirst.mockResolvedValue(buildJob());
         mockContext.prisma.newsletterJob.delete.mockResolvedValue({ id: "job-1" });
-        transportSendMail.mockResolvedValue({ accepted: 2 });
+        transportSendMail.mockResolvedValue({ accepted: ["a@example.com", "b@example.com"] });
 
         const result = await processNextNewsletterBatch();
 
@@ -151,7 +154,7 @@ describe("newsletter-actions", () => {
     it("retrieves job by id when provided", async () => {
         const jobId = "550e8400-e29b-41d4-a716-446655440000";
         mockContext.prisma.newsletterJob.findUnique.mockResolvedValue(buildJob());
-        transportSendMail.mockResolvedValue({ accepted: 2 });
+        transportSendMail.mockResolvedValue({ accepted: ["a@example.com", "b@example.com"] });
 
         await processNextNewsletterBatch(jobId);
 
@@ -168,7 +171,7 @@ describe("newsletter-actions", () => {
                 recipients: ["a@example.com", "b@example.com", "c@example.com"],
             }),
         );
-        transportSendMail.mockResolvedValue({ accepted: 2 });
+        transportSendMail.mockResolvedValue({ accepted: ["a@example.com", "b@example.com"] });
 
         const result = await processNextNewsletterBatch();
 

@@ -16,6 +16,17 @@ import {
 import { createElement } from "react";
 import testdata from "../../../test/testdata";
 import { Prisma } from "../../../prisma/generated/client";
+import type { SendMailOptions, SentMessageInfo, Transporter } from "nodemailer";
+
+const mockMailResponse = (transport: Transporter, response: Partial<SentMessageInfo>) => {
+    vi.mocked<(options: SendMailOptions) => Promise<SentMessageInfo>>(
+        transport.sendMail,
+    ).mockResolvedValue({
+        envelope: { from: "sender@example.com", to: [] },
+        messageId: "test-message",
+        ...response,
+    });
+};
 
 vi.mock("./newsletter-helpers", () => ({
     createNewsletterJob: vi.fn(),
@@ -125,7 +136,7 @@ describe("mail-service", () => {
 
     it("sends mail directly for small recipient lists", async () => {
         const transport = await getMailTransport();
-        vi.mocked(transport.sendMail).mockResolvedValue({
+        mockMailResponse(transport, {
             accepted: ["user@example.com"],
             rejected: [],
         });
@@ -140,7 +151,7 @@ describe("mail-service", () => {
 
     it("counts rejected recipients when mail transport returns rejections", async () => {
         const transport = await getMailTransport();
-        vi.mocked(transport.sendMail).mockResolvedValue({
+        mockMailResponse(transport, {
             accepted: [],
             rejected: ["user@example.com"],
         });
@@ -152,7 +163,7 @@ describe("mail-service", () => {
 
     it("rethrows non-rate-limit errors", async () => {
         const transport = await getMailTransport();
-        vi.mocked(transport.sendMail).mockResolvedValue({ error: { message: "SMTP down" } });
+        mockMailResponse(transport, { error: { message: "SMTP down" } });
         await expect(
             sendMail(["user@example.com"], "Subject", createElement("div")),
         ).rejects.toThrow("SMTP down");
@@ -279,7 +290,7 @@ describe("mail-service", () => {
             id: "event-1",
             title: "Event Title",
         });
-        vi.mocked(transport.sendMail).mockResolvedValue({
+        mockMailResponse(transport, {
             accepted: ["reserve@example.com"],
             rejected: [],
         });
@@ -335,7 +346,7 @@ describe("mail-service", () => {
             id: "event-1",
             title: "Cancelled Event",
         });
-        vi.mocked(transport.sendMail).mockResolvedValue({
+        mockMailResponse(transport, {
             accepted: ["participant@example.com", "reserve@example.com"],
             rejected: [],
         });
@@ -401,7 +412,7 @@ describe("mail-service", () => {
             subject: "Sanitized",
             content: "<p>Safe</p>",
         });
-        vi.mocked(transport.sendMail).mockResolvedValue({ accepted: ["a", "b"], rejected: [] });
+        mockMailResponse(transport, { accepted: ["a", "b"], rejected: [] });
 
         const formData = new FormData();
         formData.set("subject", "Original");
@@ -423,7 +434,7 @@ describe("mail-service", () => {
             user: { email: "buyer@example.com" },
             order_items: [],
         };
-        vi.mocked(transport.sendMail).mockResolvedValue({
+        mockMailResponse(transport, {
             accepted: ["buyer@example.com"],
             rejected: [],
         });
