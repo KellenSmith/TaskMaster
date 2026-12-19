@@ -1,21 +1,17 @@
 import { render, screen } from "@testing-library/react";
-import { browserRedirect, clientRedirect } from "../../lib/utils";
+import { clientRedirect } from "../../lib/utils";
 import userEvent from "@testing-library/user-event";
-import { signIn } from "next-auth/react";
-import { login } from "../../lib/user-actions";
+import { login, loginWithOtp } from "../../lib/user-actions";
 import NotificationContextProvider from "../../context/NotificationContext";
 import { useUserContext } from "../../context/UserContext";
 import LoginDashboard from "./LoginDashboard";
 
 vi.mock("../../lib/utils", () => ({
     clientRedirect: vi.fn(),
-    browserRedirect: vi.fn(),
 }));
 vi.mock("../../lib/user-actions", () => ({
     login: vi.fn(),
-}));
-vi.mock("next-auth/react", () => ({
-    signIn: vi.fn(),
+    loginWithOtp: vi.fn(),
 }));
 
 const renderLoginPage = (authError?: string) =>
@@ -99,24 +95,14 @@ describe("LoginPage", () => {
             ).toBeInTheDocument();
         });
 
-        it("signs in with the normalised code, then reloads the login page", async () => {
-            vi.mocked(signIn).mockResolvedValue({
-                error: undefined,
-                code: undefined,
-                status: 200,
-                ok: true,
-                url: null,
-            });
+        it("signs in through the server action with the normalised code", async () => {
             await goToCodeStep();
 
             await submitCode("abcd efgh");
 
-            expect(vi.mocked(signIn)).toHaveBeenCalledWith("login-otp", {
-                email: testEmail,
-                code: "ABCD-EFGH",
-                redirect: false,
-            });
-            expect(vi.mocked(browserRedirect)).toHaveBeenCalledWith(["login"]);
+            expect(vi.mocked(loginWithOtp)).toHaveBeenCalledTimes(1);
+            const formData = vi.mocked(loginWithOtp).mock.calls[0][0];
+            expect(Object.fromEntries(formData)).toEqual({ email: testEmail, code: "ABCD-EFGH" });
         });
 
         it("asks for all 8 characters without trying an incomplete code", async () => {
@@ -124,41 +110,28 @@ describe("LoginPage", () => {
 
             await submitCode("ABC");
 
-            expect(vi.mocked(signIn)).not.toHaveBeenCalled();
+            expect(vi.mocked(loginWithOtp)).not.toHaveBeenCalled();
             expect(
                 screen.getByText("Fill in all 8 characters from the email."),
             ).toBeInTheDocument();
         });
 
-        it("shows an error and stays on the page when the code is rejected", async () => {
-            // Auth.js can report ok alongside an error for a rejected credential
-            vi.mocked(signIn).mockResolvedValue({
-                error: "CredentialsSignin",
-                code: "credentials",
-                status: 200,
-                ok: true,
-                url: null,
-            });
+        it("shows the error from the server action and stays on the page", async () => {
+            vi.mocked(loginWithOtp).mockResolvedValue("Error from the server");
             await goToCodeStep();
 
             await submitCode("ABCD-EFGH");
 
-            expect(
-                await screen.findByText(
-                    "That code didn't work. Check it and try again, or send a new email.",
-                ),
-            ).toBeInTheDocument();
-            expect(vi.mocked(browserRedirect)).not.toHaveBeenCalled();
+            expect(await screen.findByText("Error from the server")).toBeInTheDocument();
         });
 
-        it("shows the same error when signing in fails outright", async () => {
-            vi.mocked(signIn).mockRejectedValue(new Error("network"));
+        it("shows a rejected-code message when the server action fails outright", async () => {
+            vi.mocked(loginWithOtp).mockRejectedValue(new Error("network"));
             await goToCodeStep();
 
             await submitCode("ABCD-EFGH");
 
             expect(await screen.findByText(/that code didn't work/i)).toBeInTheDocument();
-            expect(vi.mocked(browserRedirect)).not.toHaveBeenCalled();
         });
 
         it("goes back to the email form, prefilled, to send a new email", async () => {

@@ -6,6 +6,7 @@ import { revalidateTag } from "next/cache";
 import {
     BlacklistEntryCreateSchema,
     LoginSchema,
+    LoginWithOtpSchema,
     MembershipApplicationSchema,
     UserCreateSchema,
     UserUpdateSchema,
@@ -13,8 +14,9 @@ import {
 } from "./zod-schemas";
 import { sendMail } from "./mail-service/mail-service";
 import { signIn, signOut } from "./auth/auth";
+import { AuthError } from "next-auth";
 import { getOrganizationSettings } from "./organization-settings-helpers";
-import { getRelativeUrl, isMemberBlacklisted, isUserAdmin } from "./utils";
+import { getRelativeUrl, isMemberBlacklisted, isUserAdmin, serverRedirect } from "./utils";
 import { getMembershipProduct } from "./user-membership-helpers";
 import { createElement } from "react";
 import MembershipApplicationTemplate from "./mail-service/mail-templates/MembershipApplicationTemplate";
@@ -298,6 +300,27 @@ export const login = async (formData: FormData): Promise<string | undefined> => 
         }
         throw error;
     }
+};
+
+export const loginWithOtp = async (formData: FormData): Promise<string | undefined> => {
+    // Revalidate input with zod schema - don't trust the client
+    const validatedData = LoginWithOtpSchema.parse(Object.fromEntries(formData.entries()));
+
+    try {
+        await signIn(GlobalConstants.LOGIN_OTP, { ...validatedData, redirect: false });
+    } catch (error) {
+        // A wrong, expired or used-up code, or a member who may no longer sign in
+        if (
+            error instanceof AuthError &&
+            ["CredentialsSignin", "AccessDenied"].includes(error.type)
+        ) {
+            const language = await getUserLanguage();
+            return LanguageTranslations.loginOtpRejected[language];
+        }
+        throw error;
+    }
+    // The login page sends the member on to their landing page
+    serverRedirect([GlobalConstants.LOGIN]);
 };
 
 export const logOut = async (): Promise<void> => {

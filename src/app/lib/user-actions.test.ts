@@ -4,6 +4,8 @@ import type { TransactionClient } from "../../test/types/test-types";
 import GlobalConstants from "../GlobalConstants";
 import { revalidateTag } from "next/cache";
 import { signIn, signOut } from "./auth/auth";
+import { AccessDenied, CredentialsSignin } from "@auth/core/errors";
+import { redirect } from "next/navigation";
 import { sendMail } from "./mail-service/mail-service";
 import { getOrganizationSettings } from "./organization-settings-helpers";
 import { getMembershipProduct } from "./user-membership-helpers";
@@ -31,6 +33,11 @@ vi.mock("./auth/auth", () => ({
     signIn: vi.fn(),
     signOut: vi.fn(),
 }));
+// The real package can't load under Vitest. It re-exports these classes from @auth/core.
+vi.mock("next-auth", async () => {
+    const { AuthError, CredentialsSignin } = await import("@auth/core/errors");
+    return { AuthError, CredentialsSignin };
+});
 vi.mock("./organization-settings-helpers", () => ({
     getOrganizationSettings: vi.fn(),
 }));
@@ -594,6 +601,49 @@ describe("user-actions", () => {
             expect(result).toBe(
                 "Failed to log in. If you are not already a member, you can apply for membership.",
             );
+        });
+    });
+
+    describe("loginWithOtp", () => {
+        const otpFormData = () => buildFormData({ email: "Member@Example.com", code: "abcd efgh" });
+
+        it("signs in with the normalised credentials, then redirects to the login page", async () => {
+            await expect(userActions.loginWithOtp(otpFormData())).rejects.toThrow(
+                "Redirect called",
+            );
+
+            expect(vi.mocked(signIn)).toHaveBeenCalledWith(GlobalConstants.LOGIN_OTP, {
+                email: "member@example.com",
+                code: "ABCD-EFGH",
+                redirect: false,
+            });
+            expect(vi.mocked(redirect)).toHaveBeenCalledWith("/login");
+        });
+
+        it.each([
+            ["a rejected code", new CredentialsSignin()],
+            ["a member who may no longer sign in", new AccessDenied()],
+        ])("returns a localized error without redirecting for %s", async (_, error) => {
+            vi.mocked(signIn).mockRejectedValue(error);
+
+            await expect(userActions.loginWithOtp(otpFormData())).resolves.toBe(
+                "That code didn't work. Check it and try again, or send a new email.",
+            );
+            expect(vi.mocked(redirect)).not.toHaveBeenCalled();
+        });
+
+        it("re-throws unexpected errors", async () => {
+            vi.mocked(signIn).mockRejectedValue(new Error("Database down"));
+
+            await expect(userActions.loginWithOtp(otpFormData())).rejects.toThrow("Database down");
+            expect(vi.mocked(redirect)).not.toHaveBeenCalled();
+        });
+
+        it("rejects invalid input without signing in", async () => {
+            const formData = buildFormData({ email: "member@example.com", code: "ABC" });
+
+            await expect(userActions.loginWithOtp(formData)).rejects.toThrow();
+            expect(vi.mocked(signIn)).not.toHaveBeenCalled();
         });
     });
 

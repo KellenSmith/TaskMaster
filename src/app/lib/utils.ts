@@ -62,15 +62,6 @@ export const clientRedirect = (
     router.push(getRelativeUrl(pathSegments, searchParams));
 };
 
-// Full page load, for when server-rendered state must be fetched again (e.g. right after
-// sign-in, since the root layout's session was read before signing in). Client-only.
-export const browserRedirect = (
-    pathSegments: string[],
-    searchParams: { [key: string]: string } = {},
-) => {
-    window.location.assign(getRelativeUrl(pathSegments, searchParams));
-};
-
 export const isMemberBlacklisted = (
     user: Prisma.UserGetPayload<{
         select: { blacklist_entry: true };

@@ -3,13 +3,13 @@ import GlobalConstants from "../../GlobalConstants";
 import Form from "../../ui/form/Form";
 import { Alert, AlertTitle, Button, Stack, Typography } from "@mui/material";
 import { FC, FormEvent, useState, useTransition } from "react";
-import { signIn } from "next-auth/react";
 import { LoginSchema, LoginWithOtpSchema } from "../../lib/zod-schemas";
-import { browserRedirect, clientRedirect } from "../../lib/utils";
+import { clientRedirect } from "../../lib/utils";
+import { allowRedirectException } from "../../ui/utils";
 import { useRouter } from "next/navigation";
 import { useUserContext } from "../../context/UserContext";
 import LanguageTranslations from "./LanguageTranslations";
-import { login } from "../../lib/user-actions";
+import { login, loginWithOtp } from "../../lib/user-actions";
 import LoginOtpInput from "./LoginOtpInput";
 
 interface LoginDashboardProps {
@@ -55,23 +55,18 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
         }
 
         startVerifying(async () => {
+            const formData = new FormData();
+            formData.set("email", parsed.data.email);
+            formData.set("code", parsed.data.code);
+            let errorMsg: string | undefined;
             try {
-                const result = await signIn(GlobalConstants.LOGIN_OTP, {
-                    email: parsed.data.email,
-                    code: parsed.data.code,
-                    redirect: false,
-                });
-                // Check `error`, not `ok`: Auth.js can report ok for a rejected credential
-                if (result && !result.error) {
-                    // A full page load, so the root layout picks up the new session. The
-                    // login page then sends the member on to their landing page.
-                    browserRedirect([GlobalConstants.LOGIN]);
-                    return;
-                }
-            } catch {
-                // Network failure: fall through to the same message
+                // Redirects on success, so this only returns an error message
+                errorMsg = await loginWithOtp(formData);
+            } catch (error) {
+                allowRedirectException(error);
+                errorMsg = LanguageTranslations.codeRejected[language];
             }
-            setCodeError(LanguageTranslations.codeRejected[language]);
+            if (errorMsg) setCodeError(errorMsg);
         });
     };
 
