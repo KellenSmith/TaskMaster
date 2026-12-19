@@ -33,7 +33,6 @@ NEXT_PUBLIC_TIMEZONE=$(extract_json_value "$CUSTOMER_VARS_JSON" 'NEXT_PUBLIC_TIM
 SWEDBANK_BASE_URL=$(extract_json_value "$COMMON_VARS_JSON" 'SWEDBANK_BASE_URL')
 # If VERCEL_TARGET=production, take SWEDBANK_PAY_ACCESS_TOKEN and SWEDBANK_PAY_PAYEE_ID
 # from customer vars, else from global vars
-echo "Common vars: $COMMON_VARS_JSON"
 
 if [ "$VERCEL_TARGET" = "production" ]; then
     echo "Using Swedbank Pay credentials from customer vars for production environment."
