@@ -1,5 +1,28 @@
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+
+/**
+ * Extracts the text of a PDF with pdftotext.
+ * The PDF is passed as a file rather than on stdin: Poppler's pdftotext reads stdin,
+ * but the older Xpdf build bundled with Git for Windows does not, and on Windows it is
+ * often the first pdftotext on the PATH. Both accept a file and write to stdout via "-".
+ */
+function pdfToText(pdf: Buffer) {
+    const directory = mkdtempSync(join(tmpdir(), "e2e-print-"));
+    try {
+        const file = join(directory, "printout.pdf");
+        writeFileSync(file, pdf);
+        const result = spawnSync("pdftotext", ["-layout", file, "-"], { encoding: "utf8" });
+        if (result.error) throw result.error;
+        if (result.status !== 0) throw new Error(`pdftotext failed: ${result.stderr}`);
+        return result.stdout;
+    } finally {
+        rmSync(directory, { recursive: true, force: true });
+    }
+}
 
 export async function readPrintedPdf(page: Page, print: () => Promise<void>) {
     await page.evaluate(() => {
@@ -35,13 +58,7 @@ export async function readPrintedPdf(page: Page, print: () => Promise<void>) {
             return Array.from(new Uint8Array(await blob.arrayBuffer()));
         }, url);
         expect(Buffer.from(bytes).subarray(0, 5).toString()).toBe("%PDF-");
-        const result = spawnSync("pdftotext", ["-layout", "-", "-"], {
-            input: Buffer.from(bytes),
-            encoding: "utf8",
-        });
-        if (result.error) throw result.error;
-        if (result.status !== 0) throw new Error(`pdftotext failed: ${result.stderr}`);
-        return result.stdout;
+        return pdfToText(Buffer.from(bytes));
     } finally {
         await printout.close();
     }

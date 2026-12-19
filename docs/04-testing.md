@@ -21,7 +21,9 @@ We use Vitest and Testing Library.
 Playwright uses Chromium and starts its own Next.js server at
 `http://localhost:3001`. Install the browser with
 `pnpm exec playwright install chromium`. Flows 7 and 16 also require `pdftotext`
-(provided by Poppler, e.g. the `poppler-utils` package on Debian/Ubuntu).
+(provided by Poppler, e.g. the `poppler-utils` package on Debian/Ubuntu, or
+`winget install oschwartz10612.Poppler` on Windows). On Windows, the older Xpdf
+`pdftotext` bundled with Git for Windows also works.
 
 **Every E2E run resets `DIRECT_DATABASE_URL` and permanently deletes its data.**
 Use a disposable database if the data needs to be preserved. Prisma and the app
