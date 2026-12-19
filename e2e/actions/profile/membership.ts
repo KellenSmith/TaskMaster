@@ -22,13 +22,14 @@ export async function verifyAdminProfile(page: Page, membershipName: string, exp
 
 export async function verifyAdminNavigation(page: Page) {
     await openNavigation(page);
-    await expect(page.getByText("Admins only", { exact: true })).toBeVisible();
+    await expect(page.getByText("Administration", { exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "enter edit mode" })).toBeVisible();
     for (const name of [
         "Home",
         "Contact",
         "Profile",
         "Dashboard",
+        "My tickets",
         "Calendar",
         "To do",
         "Shop",
@@ -70,7 +71,8 @@ export async function verifyValidatedMemberProfile(page: Page) {
 }
 
 export async function verifyValidatedMemberNavigation(page: Page) {
-    await verifyMemberNavigation(page, ["Home", "Contact", "Profile", "Shop"]);
+    // My tickets needs no active membership, so lapsed members can still reach their tickets
+    await verifyMemberNavigation(page, ["Home", "Contact", "Profile", "My tickets", "Shop"]);
 }
 
 export async function verifyActiveMember(page: Page, membershipName: string) {
