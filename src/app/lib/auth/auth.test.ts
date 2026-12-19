@@ -43,10 +43,16 @@ vi.mock("../mail-service/mail-service", () => ({
     sendMail: sendMailMock,
 }));
 
+const issueSignInCodeMock = vi.hoisted(() => vi.fn());
+vi.mock("../sign-in-code-helpers", () => ({
+    issueSignInCode: issueSignInCodeMock,
+}));
+
 describe("auth.ts", () => {
     beforeEach(() => {
         nextAuthOptions = undefined;
         sendMailMock.mockClear();
+        issueSignInCodeMock.mockResolvedValue("ABCD-EFGH");
     });
 
     const loadAuthModule = async (): Promise<NextAuthOptions> => {
@@ -85,10 +91,42 @@ describe("auth.ts", () => {
         expect(recipients).toEqual(["user@example.com"]);
         expect(subject).toBe("Sign in to TaskMaster");
         expect(content?.type?.name).toBe("SignInEmailTemplate");
+        expect(issueSignInCodeMock).toHaveBeenCalledWith("user@example.com");
         expect(content?.props).toMatchObject({
             email: "user@example.com",
             url: "https://example.com/signin",
+            code: "ABCD-EFGH",
         });
+    });
+
+    it("sends the email without a code when none was issued", async () => {
+        process.env.EMAIL = "test@example.com";
+        issueSignInCodeMock.mockResolvedValue(null);
+        const options = await loadAuthModule();
+
+        await options.providers[0].sendVerificationRequest({
+            identifier: "unknown@example.com",
+            url: "https://example.com/signin",
+        });
+
+        expect(sendMailMock).toHaveBeenCalledTimes(1);
+        expect(sendMailMock.mock.calls[0][2]?.props).toMatchObject({ code: null });
+    });
+
+    it("sends no email when issuing the code fails, e.g. when rate limited", async () => {
+        process.env.EMAIL = "test@example.com";
+        const rateLimitError = new Error("Too many sign-in emails requested for this account");
+        issueSignInCodeMock.mockRejectedValue(rateLimitError);
+        const options = await loadAuthModule();
+
+        await expect(
+            options.providers[0].sendVerificationRequest({
+                identifier: "user@example.com",
+                url: "https://example.com/signin",
+            }),
+        ).rejects.toBe(rateLimitError);
+
+        expect(sendMailMock).not.toHaveBeenCalled();
     });
 
     it("throws a friendly error when email sending fails", async () => {

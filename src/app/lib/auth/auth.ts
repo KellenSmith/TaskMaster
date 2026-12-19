@@ -8,6 +8,7 @@ import "./auth-types";
 import { createElement } from "react";
 import SignInEmailTemplate from "../mail-service/mail-templates/SignInEmailTemplate";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
+import { issueSignInCode } from "../sign-in-code-helpers";
 
 const EMAIL_FROM = process.env.EMAIL;
 if (!EMAIL_FROM) {
@@ -30,10 +31,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 identifier: string;
                 url: string;
             }) => {
+                // Issued here rather than in the login action because every sign-in email
+                // goes through this function, including ones requested directly through
+                // Auth.js's own sign-in endpoint. So the per-account rate limit always
+                // applies: a SignInRateLimitError propagates and no email is sent.
+                const code = await issueSignInCode(email);
                 try {
                     const mailContent = createElement(SignInEmailTemplate, {
                         email,
                         url,
+                        code,
                     });
                     await sendMail(
                         [email],

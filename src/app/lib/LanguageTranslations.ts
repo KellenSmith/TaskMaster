@@ -27,6 +27,12 @@ const LanguageTranslations = {
         [Language.english]:
             "Failed to log in. If you are not already a member, you can apply for membership.",
     },
+    tooManySignInEmails: {
+        [Language.english]:
+            "Too many sign-in emails have been requested. Please wait a few minutes and try again.",
+        [Language.swedish]:
+            "För många inloggningsmejl har begärts. Vänta några minuter och försök igen.",
+    },
     swedbankPayNotConfigured: {
         [Language.english]: "Swedbank Pay is not configured. Products and orders can only be free.",
         [Language.swedish]:
