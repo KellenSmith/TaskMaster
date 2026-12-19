@@ -5,7 +5,7 @@
 Help me test the TaskMaster!
 Play around as much as you like. Try to break it and tell me what else you want in there.
 
-To get access you need to apply with a valid email. Login is done with magic links sent to your email.
+To get access you need to apply with a valid email. Login is done by email: each sign-in email has a link to open and a one-time code to type in.
 
 The TaskMaster helps out by sending automatic emails related to events, orders, and user actions. The email will be sent to the address of the relevant user.
 

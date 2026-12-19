@@ -25,7 +25,7 @@ TaskMaster helps volunteer-led organizations plan events, coordinate people, and
 - Events & tasks: plan events; define shifts; assign/claim tasks; filter/limit by skill badges
 - Memberships & tickets: sell memberships and event tickets; manage participants and reserves
 - Payments: Swedbank Pay checkout; order lifecycle and status tracking
-- Communications: magic-link login emails; newsletters and paced bulk sending; transactional messages
+- Communications: sign-in emails (magic link plus one-time code); newsletters and paced bulk sending; transactional messages
 - Files & assets: secure uploads to Vercel Blob (logos, images)
 - Security & privacy: auth + middleware gating, role-based access, input validation and HTML sanitization
 - Localization & UX: translatable text content; mobile-friendly MUI-based UI

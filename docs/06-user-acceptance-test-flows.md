@@ -374,7 +374,27 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 
 - Log out.
 
+## 18. Sign in with the code from the sign-in email
+
+For signing in on a device where the member can't open the email's link, such as a laptop when the email is read on a phone.
+
+**Steps:**
+
+1. On the device to sign in on, open the login page and request a sign-in email for a validated member.
+2. Open the email on any device. It contains a sign-in link and an 8-character code.
+3. Enter a wrong code on the login page.
+4. Enter the right code, in lower case. The dash between the two groups of four is shown for you.
+5. Log out.
+6. Open the sign-in link from the same email.
+
+**Expected Results:**
+
+- The login page shows "Check your email" and eight boxes for the code after the email is requested.
+- The wrong code is rejected with a message, and the member stays on the code step.
+- The right code signs the member in on the device where they requested the email, and they land on their profile.
+- The sign-in link from the same email no longer works once the code has been used, and the login page explains this.
+
 ## Notes
 
 - Each scenario should be executed in sequence.
-- All email notifications should be verified for the correct recipient and, where the mail carries a link, the presence of that link. Email body content is not verified.
+- All email notifications should be verified for the correct recipient and, where the mail carries a link, the presence of that link. Email body content is not verified, except for reading the sign-in code in flow 18.
