@@ -27,6 +27,7 @@ import { getLoggedInUser, getUserCacheTag, getUserLanguage } from "./user-helper
 import { getUniqueConstraintFields, prismaErrorCodes } from "../../prisma/prisma-error-codes";
 import { connection } from "next/server";
 import dayjs from "dayjs";
+import { isSignInEmailRateLimited } from "./sign-in-code-helpers";
 
 export const createUser = async (formData: FormData): Promise<void> => {
     // Allow all users to create new accounts (submit membership applications) - no need to check for admin privileges here
@@ -282,6 +283,12 @@ export const login = async (formData: FormData): Promise<string | undefined> => 
             throw new Error(
                 `Blacklisted user ${existingUser.nickname} - ${existingUser.id} tried to log in.`,
             );
+        // Also enforced when the email is sent (see auth.ts), this check just gives a clear
+        // message. It reveals nothing new: unknown emails already get a different response.
+        if (await isSignInEmailRateLimited(existingUser.id)) {
+            const language = await getUserLanguage();
+            return LanguageTranslations.tooManySignInEmails[language];
+        }
         let redirectTo: string;
         if (isUserAuthorized(existingUser, GlobalConstants.DASHBOARD))
             redirectTo = getRelativeUrl([GlobalConstants.DASHBOARD]);
