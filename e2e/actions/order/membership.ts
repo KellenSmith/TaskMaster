@@ -1,14 +1,39 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
+
+export const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function orderMembership(page: Page, membershipName: string) {
     await page.goto("/profile");
-    await page.getByRole("button", { name: "Activate membership" }).click();
-    await page.getByRole("heading", { name: membershipName, exact: true }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.getByRole("button", { name: "BUY", exact: true }).click();
+    // The banner and the status card both offer this button; use the banner's
+    const activate = page
+        .getByRole("alert")
+        .getByRole("button", { name: "Activate membership", exact: true });
+    return checkoutMembership(page, activate, membershipName);
+}
+
+// Clicks an activate or renew button and goes through to checkout for the given membership.
+// One membership product goes straight to checkout; several open a tier picker first.
+export async function checkoutMembership(page: Page, button: Locator, membershipName: string) {
+    await button.click();
+    const orderSummary = page.getByRole("heading", { name: "Order Summary" });
+    const tierDialog = page.getByRole("dialog", { name: "Choose membership" });
+    await expect(orderSummary.or(tierDialog)).toBeVisible();
+    if (await tierDialog.isVisible()) {
+        await tierDialog
+            .getByRole("radio", { name: new RegExp(escapeRegExp(membershipName)) })
+            .check();
+        await tierDialog.getByRole("button", { name: "Confirm", exact: true }).click();
+    }
+    return verifyMembershipCheckout(page, membershipName);
+}
+
+// On the order summary for a membership; returns the order ID
+export async function verifyMembershipCheckout(page: Page, membershipName: string) {
     await expect(page).toHaveURL(/\/order\?order_id=/);
     await expect(page.getByRole("heading", { name: "Order Summary" })).toBeVisible();
-    await expect(page.getByRole("row", { name: new RegExp(membershipName) })).toBeVisible();
+    await expect(
+        page.getByRole("row", { name: new RegExp(escapeRegExp(membershipName)) }),
+    ).toBeVisible();
 
     const orderId = new URL(page.url()).searchParams.get("order_id");
     if (!orderId) throw new Error("Order URL does not contain an order ID.");
