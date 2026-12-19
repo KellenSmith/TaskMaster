@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { test, expect, prisma } from "./fixtures";
 import { openMembershipApplication, submitMembershipApplication } from "./actions/auth/application";
 import { submitSignInCode } from "./actions/auth/login";
+import { followPendingApplicationBanner } from "./actions/profile/banner";
 import {
     logOut,
     verifyPendingMemberNavigation,
@@ -63,6 +64,7 @@ test("a second applicant becomes a pending member", async ({ page }) => {
         const loginMail = await waitForMail(details.email);
         await submitSignInCode(page, getSignInCode(loginMail));
         await verifyPendingMemberProfile(page);
+        await followPendingApplicationBanner(page);
         await verifyPendingMemberNavigation(page);
         await logOut(page);
     } finally {
