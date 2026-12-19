@@ -1,7 +1,7 @@
 "use client";
 import GlobalConstants from "../../GlobalConstants";
 import Form from "../../ui/form/Form";
-import { Alert, AlertTitle, Button, Stack, TextField, Typography } from "@mui/material";
+import { Alert, AlertTitle, Button, Stack, Typography } from "@mui/material";
 import { FC, FormEvent, useState, useTransition } from "react";
 import { signIn } from "next-auth/react";
 import { LoginSchema, SignInWithCodeSchema } from "../../lib/zod-schemas";
@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation";
 import { useUserContext } from "../../context/UserContext";
 import LanguageTranslations from "./LanguageTranslations";
 import { login } from "../../lib/user-actions";
+import SignInCodeInput from "./SignInCodeInput";
 
 interface LoginDashboardProps {
     // Auth.js error type from /login?error=…, set when a sign-in link could not be used
@@ -46,9 +47,10 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
         if (submittedEmail === null) return;
         setCodeError(null);
 
+        // The boxes only accept valid characters, so the only way to fail here is a gap
         const parsed = SignInWithCodeSchema.safeParse({ email: submittedEmail, code });
         if (!parsed.success) {
-            setCodeError(LanguageTranslations.codeHelp[language]);
+            setCodeError(LanguageTranslations.codeIncomplete[language]);
             return;
         }
 
@@ -92,24 +94,12 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
                 </Alert>
                 <form onSubmit={submitCode} noValidate>
                     <Stack spacing={2}>
-                        <TextField
-                            name="code"
+                        <SignInCodeInput
                             label={LanguageTranslations.enterCode[language]}
-                            value={code}
-                            onChange={(event) => setCode(event.target.value)}
-                            error={codeError !== null}
+                            characterLabel={LanguageTranslations.codeCharacterLabel[language]}
                             helperText={codeError ?? LanguageTranslations.codeHelp[language]}
-                            autoFocus
-                            fullWidth
-                            slotProps={{
-                                htmlInput: {
-                                    // Lets the OS/browser offer the code from the mail app
-                                    autoComplete: "one-time-code",
-                                    autoCapitalize: "characters",
-                                    spellCheck: false,
-                                    maxLength: 16,
-                                },
-                            }}
+                            error={codeError !== null}
+                            onChange={setCode}
                         />
                         <Button type="submit" variant="contained" loading={isVerifying}>
                             {LanguageTranslations.signInWithCode[language]}

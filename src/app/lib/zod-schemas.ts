@@ -10,6 +10,11 @@ import {
     UserRole,
 } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/client";
+import {
+    formatSignInCode,
+    SIGN_IN_CODE_ALPHABET,
+    SIGN_IN_CODE_LENGTH,
+} from "./sign-in-code-format";
 import { dateDisplayFormat } from "../context/LocalizationContext";
 
 dayjs.extend(customParseFormat);
@@ -328,9 +333,16 @@ export const SignInWithCodeSchema = z.object({
     code: z
         .string()
         .max(32)
-        .transform((value) => value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
-        .pipe(z.string().regex(/^[A-Z2-9]{8}$/, "Invalid code"))
-        .transform((value) => `${value.slice(0, 4)}-${value.slice(4)}`),
+        .transform((value) => value.toUpperCase().replace(/[\s-]/g, ""))
+        .pipe(
+            z
+                .string()
+                .regex(
+                    new RegExp(`^[${SIGN_IN_CODE_ALPHABET}]{${SIGN_IN_CODE_LENGTH}}$`),
+                    "Invalid code",
+                ),
+        )
+        .transform(formatSignInCode),
 });
 
 export const UpdateTextContentSchema = z.object({ text: z.string() });

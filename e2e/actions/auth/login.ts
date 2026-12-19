@@ -8,9 +8,11 @@ export async function requestLoginLink(page: Page, email: string) {
     await expect(page.getByText("A sign-in link will be sent to your email shortly")).toBeVisible();
 }
 
+// Types the code as a person would: into the first box, which moves along by itself
 export async function enterSignInCode(page: Page, code: string) {
     await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
-    await page.getByRole("textbox", { name: "Sign-in code" }).fill(code);
+    await page.getByRole("textbox", { name: "Sign-in code, character 1 of 8" }).click();
+    await page.keyboard.type(code);
     await page.getByRole("button", { name: "Sign in with code", exact: true }).click();
 }
 

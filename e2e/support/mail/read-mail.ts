@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { JSDOM } from "jsdom";
 import { z } from "zod";
+import {
+    SIGN_IN_CODE_ALPHABET,
+    SIGN_IN_CODE_GROUP_LENGTH,
+} from "../../../src/app/lib/sign-in-code-format";
 
 const capturedMailSchema = z.object({
     recipients: z.array(z.string()),
@@ -67,8 +71,9 @@ export function getSignInLink(message: CapturedMail): string {
     return link;
 }
 
-// Sign-in codes are "XXXX-XXXX" from an alphabet without 0, 1, I, L or O
-const SIGN_IN_CODE_PATTERN = /\b[A-HJKMNP-Z2-9]{4}-[A-HJKMNP-Z2-9]{4}\b/g;
+// Sign-in codes are "XXXX-XXXX", from an alphabet without 0, 1, I, L or O
+const CODE_GROUP = `[${SIGN_IN_CODE_ALPHABET}]{${SIGN_IN_CODE_GROUP_LENGTH}}`;
+const SIGN_IN_CODE_PATTERN = new RegExp(`\\b${CODE_GROUP}-${CODE_GROUP}\\b`, "g");
 
 export function getSignInCode(message: CapturedMail): string {
     if (!message.html) throw new Error("Captured mail has no HTML body.");

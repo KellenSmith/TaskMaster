@@ -41,8 +41,10 @@ const goToCodeStep = async () => {
     await screen.findByText("Check your email");
 };
 
+// Types into the first box; the code input moves along the boxes by itself
 const submitCode = async (code: string) => {
-    await userEvent.type(screen.getByRole("textbox", { name: /sign-in code/i }), code);
+    await userEvent.click(screen.getByRole("textbox", { name: "Sign-in code, character 1 of 8" }));
+    await userEvent.keyboard(code);
     await userEvent.click(screen.getByRole("button", { name: /sign in with code/i }));
 };
 
@@ -85,7 +87,12 @@ describe("LoginPage", () => {
             expect(
                 screen.getByText(/we have sent a sign-in link and a code to email@example.com/i),
             ).toBeInTheDocument();
-            expect(screen.getByRole("textbox", { name: /sign-in code/i })).toBeInTheDocument();
+            expect(screen.getByRole("group", { name: "Sign-in code" })).toBeInTheDocument();
+            expect(
+                screen.getByText(
+                    "Type or paste the 8 characters from the email. Upper or lower case both work.",
+                ),
+            ).toBeInTheDocument();
             // Kept for the e2e login helper, which waits for this text
             expect(
                 screen.getByText("A sign-in link will be sent to your email shortly"),
@@ -112,14 +119,14 @@ describe("LoginPage", () => {
             expect(vi.mocked(browserRedirect)).toHaveBeenCalledWith(["login"]);
         });
 
-        it("explains the expected format without trying a malformed code", async () => {
+        it("asks for all 8 characters without trying an incomplete code", async () => {
             await goToCodeStep();
 
             await submitCode("ABC");
 
             expect(vi.mocked(signIn)).not.toHaveBeenCalled();
             expect(
-                screen.getByText("Enter the code from the email, for example ABCD-EFGH"),
+                screen.getByText("Fill in all 8 characters from the email."),
             ).toBeInTheDocument();
         });
 
