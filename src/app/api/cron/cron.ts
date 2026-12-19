@@ -32,18 +32,18 @@ export const purgeStaleMembershipApplications = async (): Promise<void> => {
     }
 };
 
-export const purgeExpiredDevicePairingRequests = async (): Promise<void> => {
+export const purgeExpiredSignInCodes = async (): Promise<void> => {
     /**
-     * Purge device pairing requests that have expired, whether or not they were ever confirmed
+     * Purge sign-in codes that have expired, whether or not they were ever used
      */
     try {
-        const deleteExpiredResult = await prisma.devicePairingRequest.deleteMany({
+        const deleteExpiredResult = await prisma.signInCode.deleteMany({
             where: { expires_at: { lt: dayjs.utc().toDate() } },
         });
-        console.log(`Purged ${deleteExpiredResult.count} expired device pairing request(s)`);
+        console.log(`Purged ${deleteExpiredResult.count} expired sign-in code(s)`);
     } catch (error) {
         if (error instanceof Error)
-            console.error(`Error when purging expired device pairing requests: ${error.message}`);
+            console.error(`Error when purging expired sign-in codes: ${error.message}`);
         throw error;
     }
 };

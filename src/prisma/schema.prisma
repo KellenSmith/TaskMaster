@@ -108,7 +108,7 @@ model User {
   user_membership        UserMembership?
   accounts               Account[]
   sessions               Session[]
-  device_pairing_requests DevicePairingRequest[]
+  sign_in_codes          SignInCode[]
   // Profile
   nickname               String             @unique @default(uuid())
   first_name             String?
@@ -368,26 +368,20 @@ model Session {
   @@map("sessions")
 }
 
-enum DevicePairingStatus {
-  pending
-  confirmed
-}
+// One-time code included in the sign-in email, typed on the device that requested
+// the sign-in. Only the HMAC of the code is stored, never the code itself.
+model SignInCode {
+  id              String    @id @default(uuid())
+  user_id         String
+  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  code_hash       String
+  failed_attempts Int       @default(0)
+  expires_at      DateTime
+  created_at      DateTime  @default(now())
+  consumed_at     DateTime?
 
-model DevicePairingRequest {
-  id                    String              @id @default(uuid())
-  device_code           String              @unique
-  user_code             String              @unique
-  status                DevicePairingStatus @default(pending)
-  user_id               String?
-  user                  User?               @relation(fields: [user_id], references: [id], onDelete: Cascade)
-  requesting_user_agent String?
-  requesting_ip         String?
-  expires_at            DateTime
-  created_at            DateTime            @default(now())
-  consumed_at           DateTime?
-
-  @@index([requesting_ip, created_at])
-  @@map("device_pairing_requests")
+  @@index([user_id, created_at])
+  @@map("sign_in_codes")
 }
 
 enum Language {
