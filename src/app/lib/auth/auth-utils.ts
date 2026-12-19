@@ -200,3 +200,12 @@ export const isUserAuthorized = (
 
     return true;
 };
+
+/**
+ * The route a member lands on after signing in, whether by magic link or by code.
+ */
+export const getPostLoginRoute = (loggedInUser: Parameters<typeof isUserAuthorized>[0]): string => {
+    if (isUserAuthorized(loggedInUser, GlobalConstants.DASHBOARD)) return GlobalConstants.DASHBOARD;
+    if (isUserAuthorized(loggedInUser, GlobalConstants.PROFILE)) return GlobalConstants.PROFILE;
+    return GlobalConstants.HOME;
+};
