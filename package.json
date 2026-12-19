@@ -19,7 +19,7 @@
         "prisma-seed-users": "tsx prisma/seed-users.ts",
         "email": "email dev --dir=./src/app/lib/mail-service/mail-templates --port=3001",
         "test": "vitest",
-        "test:e2e": "playwright test -c e2e/playwright.default.config.ts; default_status=$?; playwright test -c e2e/playwright.missing-swedbank-token.config.ts --output=test-results/manual-payment; manual_status=$?; test \"$default_status\" -eq 0 && test \"$manual_status\" -eq 0",
+        "test:e2e": "node scripts/run-e2e.mjs",
         "test:e2e:all": "pnpm test:e2e",
         "test:e2e:swedbank": "pnpm test:e2e",
         "test:e2e:manual": "playwright test -c e2e/playwright.manual.config.ts",
