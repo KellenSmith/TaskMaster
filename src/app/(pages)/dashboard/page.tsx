@@ -29,10 +29,13 @@ type DashboardTicketInfo = Prisma.EventParticipantGetPayload<{
 
 const getCachedUserEventParticipants = async (): Promise<DashboardTicketInfo[]> => {
     const loggedInUser = await getLoggedInUser();
+    if (!loggedInUser) {
+        throw new Error("Unauthorized");
+    }
 
     const participants = await prisma.eventParticipant.findMany({
         where: {
-            user_id: loggedInUser!.id,
+            user_id: loggedInUser.id,
             ticket: {
                 event: {
                     end_time: {

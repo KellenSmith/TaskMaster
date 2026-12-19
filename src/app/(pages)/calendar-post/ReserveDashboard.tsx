@@ -8,6 +8,7 @@ import ConfirmButton from "../../ui/ConfirmButton";
 import { isUserReserve } from "./event-utils";
 import LanguageTranslations from "./LanguageTranslations";
 import { Prisma } from "../../../prisma/generated/client";
+import { useRouter } from "next/navigation";
 
 interface ReserveDashboardProps {
     eventPromise: Promise<Prisma.EventGetPayload<{ include: { event_reserves: true } }>>;
@@ -17,6 +18,7 @@ const ReserveDashboard = ({ eventPromise }: ReserveDashboardProps) => {
     const { user, language } = useUserContext();
     if (!user) throw Error("You must be logged in to view the reserve dashboard");
     const { addNotification } = useNotificationContext();
+    const router = useRouter();
     const theme = useTheme();
     const event = use(eventPromise);
 
@@ -26,6 +28,7 @@ const ReserveDashboard = ({ eventPromise }: ReserveDashboardProps) => {
         try {
             await addEventReserve(user.id, event.id);
             addNotification(LanguageTranslations.joinedReserveList[language], "success");
+            router.refresh();
         } catch {
             addNotification(LanguageTranslations.failedToAddReserve[language], "error");
         }
@@ -35,6 +38,7 @@ const ReserveDashboard = ({ eventPromise }: ReserveDashboardProps) => {
         try {
             await deleteEventReserve(user.id, event.id);
             addNotification(LanguageTranslations.leftReserveList[language], "success");
+            router.refresh();
         } catch {
             addNotification(LanguageTranslations.failedToLeaveReserve[language], "error");
         }

@@ -2,7 +2,7 @@ import { screen, act, render } from "@testing-library/react";
 import { vi, describe, it, expect } from "vitest";
 import Dashboard from "./Dashboard";
 import { useUserContext } from "../../context/UserContext";
-import { Language } from "../../../prisma/generated/enums";
+import { Language, TicketType } from "../../../prisma/generated/enums";
 import dayjs from "dayjs";
 import { dateDisplayFormat, localTimeZone } from "../../context/LocalizationContext";
 
@@ -11,6 +11,7 @@ const mockUser = { nickname: "TestUser", id: 1 };
 const ticketInfo = {
     id: "ep-1",
     ticket: {
+        type: TicketType.standard,
         event: {
             title: "Sample Event",
             start_time: new Date("2026-02-22T10:00:00Z"),
@@ -37,6 +38,8 @@ describe("Dashboard", () => {
         expect(screen.getByText(/Tickets for upcoming events/i)).toBeInTheDocument();
         // Ticket card title
         expect(screen.getByText(/Sample Event/i)).toBeInTheDocument();
+        // Ticket type
+        expect(screen.getByText("Standard Ticket")).toBeInTheDocument();
         // Ticket card location
         expect(screen.getByText(/Main Hall/i)).toBeInTheDocument();
         // Event start and end time
@@ -74,6 +77,7 @@ describe("Dashboard", () => {
 
         expect(screen.getByText(/Välkommen tillbaka, TestUser!/i)).toBeInTheDocument();
         expect(screen.getByText(/Biljetter för kommande evenemang/i)).toBeInTheDocument();
+        expect(screen.getByText("Standardbiljett")).toBeInTheDocument();
         expect(screen.getByAltText(/QR-kod för biljett ep-1/i)).toBeInTheDocument();
     });
 });

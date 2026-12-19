@@ -6,13 +6,19 @@ import * as orderActions from "./order-actions";
 import { getLoggedInUser } from "./user-helpers";
 import { serverRedirect } from "./utils";
 import { OrderStatus, UserRole } from "../../prisma/generated/enums";
+import { sendMail } from "./mail-service/mail-service";
 
 vi.mock("./user-helpers", () => ({
     getLoggedInUser: vi.fn(),
 }));
 
-vi.mock("./utils", () => ({
+vi.mock("./utils", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("./utils")>()),
     serverRedirect: vi.fn(),
+}));
+
+vi.mock("./mail-service/mail-service", () => ({
+    sendMail: vi.fn(),
 }));
 
 const userId = "550e8400-e29b-41d4-a716-446655440001";
@@ -26,6 +32,74 @@ describe("order-actions", () => {
             id: userId,
             role: UserRole.member,
         } as any);
+        vi.mocked(sendMail).mockResolvedValue({ accepted: 1, rejected: 0 });
+    });
+
+    describe("userConfirmOrderPayment", () => {
+        it("allows a member to confirm their own pending order", async () => {
+            mockContext.prisma.order.findUniqueOrThrow.mockResolvedValue({
+                id: orderId,
+                user_id: userId,
+                status: OrderStatus.pending,
+                total_amount: 1000,
+                total_vat_amount: 60,
+            } as any);
+
+            await orderActions.userConfirmOrderPayment(orderId);
+
+            expect(mockContext.prisma.order.update).toHaveBeenCalledWith({
+                where: { id: orderId },
+                data: { status: OrderStatus.payment_confirmed },
+            });
+        });
+
+        it("allows an active admin to confirm another member's order", async () => {
+            vi.mocked(getLoggedInUser).mockResolvedValue({
+                id: adminUserId,
+                role: UserRole.admin,
+                user_membership: { expires_at: new Date(Date.now() + 86400_000) },
+                blacklist_entry: null,
+            } as any);
+            mockContext.prisma.order.findUniqueOrThrow.mockResolvedValue({
+                id: orderId,
+                user_id: userId,
+                status: OrderStatus.pending,
+            } as any);
+
+            await orderActions.userConfirmOrderPayment(orderId);
+
+            expect(mockContext.prisma.order.update).toHaveBeenCalledWith({
+                where: { id: orderId },
+                data: { status: OrderStatus.payment_confirmed },
+            });
+        });
+
+        it.each([
+            { role: UserRole.member, membershipActive: true },
+            { role: UserRole.admin, membershipActive: false },
+        ])(
+            "does not allow a different $role with active membership=$membershipActive",
+            async ({ role, membershipActive }) => {
+                vi.mocked(getLoggedInUser).mockResolvedValue({
+                    id: adminUserId,
+                    role,
+                    user_membership: membershipActive
+                        ? { expires_at: new Date(Date.now() + 86400_000) }
+                        : null,
+                    blacklist_entry: null,
+                } as any);
+                mockContext.prisma.order.findUniqueOrThrow.mockResolvedValue({
+                    id: orderId,
+                    user_id: userId,
+                    status: OrderStatus.pending,
+                } as any);
+
+                await expect(orderActions.userConfirmOrderPayment(orderId)).rejects.toThrow(
+                    "User does not have permission to confirm payment for this order",
+                );
+                expect(mockContext.prisma.order.update).not.toHaveBeenCalled();
+            },
+        );
     });
 
     describe("createAndRedirectToOrder", () => {

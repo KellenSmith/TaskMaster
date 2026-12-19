@@ -40,6 +40,7 @@ export default defineConfig({
             "**/dist/**",
             "**/.next/**",
             "**/coverage/**",
+            "e2e/**",
             "**/.{idea,git,cache,output,temp}/**",
         ],
         // Performance optimizations

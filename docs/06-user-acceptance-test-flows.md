@@ -19,9 +19,9 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 **Expected Results:**
 
 - The document links are accessible and open the correct documents.
-- The user is granted a free yearly membership.
+- The user's membership status chip says active.
 - The user is assigned the role "admin".
-- Membership details are visible on the profile page.
+- Membership details (name and expiration date and time) are visible on the profile page.
 - All menu items are visible, including admins only items.
 
 **Post-condition:**
@@ -140,8 +140,8 @@ This document outlines the most recommended test flows for a User Acceptance Tes
     - Email: [Use a valid email address]
     - Nickname: "eventReserve"
     - Role: "member"
-7. Validate all members' memberships.
-8. Assign all members a membership.
+7. Validate all members' memberships by clicking each member's row in the table and then the validate button.
+8. Assign all members a membership by clicking each member's row, then the assign membership button, then choosing a membership in the dialog.
 9. Print the members list
 
 **Expected Results:**
@@ -176,19 +176,14 @@ This document outlines the most recommended test flows for a User Acceptance Tes
     - Type: "standard"
     - Price: 100
 8. Go to the participant tab in the event and verify that the member is on the participant list.
-9. Send the event for approval.
-10. Log out and log in with the admin account.
-11. Approve the event.
-12. Publish the event.
-13. Log out and log in with the eventParticipant account.
-14. Go to the calendar page and verify that the event is visible.
+9. Publish the event by clicking the "..." button in the top right corner and then the "publish" button.
 
 **Expected Results:**
 
-- Created tasks have start and end time set to the event start and end time by default.
+- The event is created with location "Test Location" and max participants 4, and the ticket shows type "standard" and price 100.
 - The event draft is created and visible on the calendar as a draft to the member and admin.
 - The event draft is not visible on the calendar to other members.
-- The published event is visible on the calendar to all members.
+- The event is published without approval, since no event manager email is set in the organization settings.
 
 ** Post-condition:**
 
@@ -203,14 +198,11 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 3. Upload a document to the organization documents section.
 4. Fill in the event manager email.
 5. Save the changes.
-6. Go to the calendar page and create a new event.
-7. Submit the event for approval.
 
 **Expected Results:**
 
 - The uploaded document is visible in the organization documents section.
-- The event needs to be sent for approval before being published.
-- An email notification is sent to the event manager email address, informing them of the pending event approval.
+- The event manager email is persisted.
 
 ** Post-condition:**
 
@@ -224,19 +216,20 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 2. Navigate to the calendar page.
 3. Create a new event with the following details:
     - Title: "Test Event for Approval"
-    - Date: [Select a future date]
+    - Date: [Use the same future date as in "Create an event"]
     - Location: "Test Location"
-4. Save the event as a draft.
-5. Submit the event for approval.
+4. Save the event. Because an event manager email is set, saving sends the event for approval.
+5. Verify the event is visible to the member in the calendar and on the event page.
 6. Log out.
 7. Log in with the admin account.
 8. Navigate to the calendar page and publish the pending event.
 
 **Expected Results:**
 
-- The pending event is submitted for approval and visible to the member as a draft in the calendar.
-- An email notification is sent to the event creator, informing them of the event approval.
-- The approved event is visible on the calendar.
+- The event is pending approval and visible to the member as a draft in the calendar and on the event page.
+- An email notification is sent to the event manager when the event is sent for approval.
+- An email notification is sent to the event host when the event is published.
+- The published event is visible on the calendar.
 
 ** Post-condition:**
 
@@ -255,7 +248,7 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 **Expected Results:**
 
 - The ticket is purchased successfully and visible in the event's ticket tab.
-- The ticket QR-code is visible and scannable on the dashboard page.
+- The ticket is visible on the dashboard page with event name, ticket type and QR code.
 - An email confirmation is sent to the participant.
 
 ** Post-condition:**
@@ -310,11 +303,14 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 4. Click "Reserve" to reserve a spot for the event.
 5. Leave the reserve list.
 6. Reserve a spot again.
+7. Log out and log in with the admin account.
+8. Check that the eventReserve has entered and left the reserve list.
 
 **Expected Results:**
 
 - The spot is reserved successfully and visible in the event's Reserve List tab
-- The reservation is removed successfully when leaving the reserve list and the spot becomes available again.
+- The eventReserve's UI states whether the user is on the reserve list, after entering and after leaving.
+- The reservation is removed successfully when leaving the reserve list and the member can reserve again.
 
 ** Post-condition:**
 
@@ -326,13 +322,13 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 
 1. Log in with the eventParticipant account.
 2. Navigate to the calendar page.
-3. Find the "Test Event" event and click "Participants"-tab in the event view.
+3. Find the "Test Event" event and click the "Tickets" tab in the event view.
 4. Leave the participant list.
 
 **Expected Results:**
 
 - The participant is removed from the participant list successfully.
-- The event reserve is notified of the available spot and can book a ticket for the event.
+- The event reserve is notified by email of the available spot and can book a ticket for the event.
 
 ** Post-condition:**
 
@@ -345,22 +341,40 @@ This document outlines the most recommended test flows for a User Acceptance Tes
 1. Log in with the member account.
 2. Navigate to the calendar page.
 3. Find the "Test Event" event and click on it to view the event details.
-4. Go to the "Participants" tab and verify that the volunteer, skilled member, and reservation are visible.
-5. Send a message to all participants using the event's messaging feature
-6. Print the participant list.
-7. Print the volunteer schedule.
-8. Cancel the event.
-9. TODO: Add more host management actions as they are implemented (e.g., check-in participants, manage volunteers, etc.)
+4. Edit the event description and verify the updated description is visible.
+5. Verify the event location in Details and Location, the assigned shifts in Volunteer, ticket listings in Tickets, and the sold-out message in Reserve List.
+6. Go to the "Participants" tab and verify that the volunteer, skilled member, and reservation are visible.
+7. Send a message to all participants using the event's messaging feature
+8. Print the participant list.
+9. Print the volunteer schedule.
+10. Cancel the event.
+11. TODO: Add more host management actions as they are implemented (e.g., check-in participants, manage volunteers, etc.)
 
 **Expected Results:**
 
 - All participants are visible in the participants tab.
+- The updated event description is visible.
 - The message is sent successfully to all participants.
 - The participant list is printed successfully.
 - The volunteer schedule is printed successfully.
 - The event is canceled successfully and participants notified.
 
+## 17. View published events in the calendar
+
+**Steps:**
+
+1. Log in with a member account that did not create the event.
+2. Navigate to the calendar page.
+
+**Expected Results:**
+
+- The published "Test Event" is visible on the calendar.
+
+** Post-condition:**
+
+- Log out.
+
 ## Notes
 
 - Each scenario should be executed in sequence.
-- All email notifications should be verified for correct content and delivery.
+- All email notifications should be verified for the correct recipient and, where the mail carries a link, the presence of that link. Email body content is not verified.

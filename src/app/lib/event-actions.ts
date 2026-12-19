@@ -247,13 +247,10 @@ export const updateEvent = async (eventId: string, formData: FormData): Promise<
 };
 
 export const publishEvent = async (eventId: string): Promise<void> => {
-    const validatedEventId = UuidSchema.parse(eventId);
-    await prisma.event.update({
-        where: { id: validatedEventId },
-        data: { status: EventStatus.published },
-    });
-    revalidateTag(GlobalConstants.EVENT, "max");
-    revalidateTag(await getEventCacheTag(validatedEventId), "max");
+    const parsedEventId = UuidSchema.parse(eventId);
+    const formData = new FormData();
+    formData.append(GlobalConstants.STATUS, EventStatus.published);
+    await updateEvent(parsedEventId, formData);
 };
 
 export const cancelEvent = async (eventId: string): Promise<void> => {
