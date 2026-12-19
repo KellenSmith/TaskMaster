@@ -2,7 +2,7 @@ import { FC } from "react";
 import { Text, Section, Button, Hr } from "@react-email/components";
 import MailTemplate from "./MailTemplate";
 import mailTheme from "../mail-theme";
-import { SIGN_IN_CODE_TTL_MINUTES } from "../../sign-in-code-helpers";
+import { LOGIN_OTP_TTL_MINUTES } from "../../auth/login-otp-helpers";
 
 /**
  * Props for the SignInEmailTemplate component.
@@ -123,7 +123,7 @@ const SignInEmailTemplate: FC<ISignInEmailTemplateProps> = ({ email, url, code }
                                 marginBottom: "8px",
                             }}
                         >
-                            {`• The code expires in ${SIGN_IN_CODE_TTL_MINUTES} minutes and can only be used once`}
+                            {`• The code expires in ${LOGIN_OTP_TTL_MINUTES} minutes and can only be used once`}
                         </Text>
                         <Text
                             style={{

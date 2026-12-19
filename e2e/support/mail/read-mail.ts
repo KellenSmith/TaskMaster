@@ -4,9 +4,9 @@ import { expect } from "@playwright/test";
 import { JSDOM } from "jsdom";
 import { z } from "zod";
 import {
-    SIGN_IN_CODE_ALPHABET,
-    SIGN_IN_CODE_GROUP_LENGTH,
-} from "../../../src/app/lib/sign-in-code-format";
+    LOGIN_OTP_ALPHABET,
+    LOGIN_OTP_GROUP_LENGTH,
+} from "../../../src/app/lib/auth/login-otp-format";
 
 const capturedMailSchema = z.object({
     recipients: z.array(z.string()),
@@ -71,11 +71,11 @@ export function getSignInLink(message: CapturedMail): string {
     return link;
 }
 
-// Sign-in codes are "XXXX-XXXX", from an alphabet without 0, 1, I, L or O
-const CODE_GROUP = `[${SIGN_IN_CODE_ALPHABET}]{${SIGN_IN_CODE_GROUP_LENGTH}}`;
-const SIGN_IN_CODE_PATTERN = new RegExp(`\\b${CODE_GROUP}-${CODE_GROUP}\\b`, "g");
+// Login OTPs are "XXXX-XXXX", from an alphabet without 0, 1, I, L or O
+const CODE_GROUP = `[${LOGIN_OTP_ALPHABET}]{${LOGIN_OTP_GROUP_LENGTH}}`;
+const LOGIN_OTP_PATTERN = new RegExp(`\\b${CODE_GROUP}-${CODE_GROUP}\\b`, "g");
 
-export function getSignInCode(message: CapturedMail): string {
+export function getLoginOtp(message: CapturedMail): string {
     if (!message.html) throw new Error("Captured mail has no HTML body.");
     // Read text nodes one by one: body.textContent runs neighbouring elements together
     // (e.g. "ABCD-EFGHSecurity Information"), which would defeat the word boundaries.
@@ -86,8 +86,8 @@ export function getSignInCode(message: CapturedMail): string {
     );
     const textNodes: string[] = [];
     while (walker.nextNode()) textNodes.push(walker.currentNode.textContent ?? "");
-    const codes = [...new Set(textNodes.join(" ").match(SIGN_IN_CODE_PATTERN))];
+    const codes = [...new Set(textNodes.join(" ").match(LOGIN_OTP_PATTERN))];
     if (codes.length !== 1)
-        throw new Error(`Expected one sign-in code in the mail, found ${codes.length}.`);
+        throw new Error(`Expected one login OTP in the mail, found ${codes.length}.`);
     return codes[0];
 }

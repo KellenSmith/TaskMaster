@@ -111,7 +111,7 @@ describe("LoginPage", () => {
 
             await submitCode("abcd efgh");
 
-            expect(vi.mocked(signIn)).toHaveBeenCalledWith("email-code", {
+            expect(vi.mocked(signIn)).toHaveBeenCalledWith("login-otp", {
                 email: testEmail,
                 code: "ABCD-EFGH",
                 redirect: false,

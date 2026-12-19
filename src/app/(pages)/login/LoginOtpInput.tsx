@@ -11,12 +11,12 @@ import {
     ChangeEvent,
 } from "react";
 import {
-    SIGN_IN_CODE_GROUP_LENGTH,
-    SIGN_IN_CODE_LENGTH,
-    toSignInCodeCharacters,
-} from "../../lib/sign-in-code-format";
+    LOGIN_OTP_GROUP_LENGTH,
+    LOGIN_OTP_LENGTH,
+    toLoginOtpCharacters,
+} from "../../lib/auth/login-otp-format";
 
-interface SignInCodeInputProps {
+interface LoginOtpInputProps {
     label: string;
     // Accessible name for each box, e.g. "Sign-in code, character 1 of 8"
     characterLabel: (position: number, total: number) => string; // eslint-disable-line no-unused-vars
@@ -31,7 +31,7 @@ interface SignInCodeInputProps {
  * question of whether to type the dash. Input is upper-cased, characters that can't be in a
  * code are ignored, and pasting or autofilling a whole code fills every box.
  */
-const SignInCodeInput: FC<SignInCodeInputProps> = ({
+const LoginOtpInput: FC<LoginOtpInputProps> = ({
     label,
     characterLabel,
     helperText,
@@ -40,13 +40,11 @@ const SignInCodeInput: FC<SignInCodeInputProps> = ({
 }) => {
     const labelId = useId();
     const helperTextId = useId();
-    const [characters, setCharacters] = useState<string[]>(() =>
-        Array(SIGN_IN_CODE_LENGTH).fill(""),
-    );
+    const [characters, setCharacters] = useState<string[]>(() => Array(LOGIN_OTP_LENGTH).fill(""));
     const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
     const focusBox = (index: number) => {
-        const input = inputRefs.current[Math.max(0, Math.min(index, SIGN_IN_CODE_LENGTH - 1))];
+        const input = inputRefs.current[Math.max(0, Math.min(index, LOGIN_OTP_LENGTH - 1))];
         input?.focus();
         input?.select();
     };
@@ -58,12 +56,12 @@ const SignInCodeInput: FC<SignInCodeInputProps> = ({
 
     // Writes typed, pasted or autofilled text starting at a box, then moves focus past it
     const writeFrom = (index: number, text: string) => {
-        const incoming = toSignInCodeCharacters(text);
+        const incoming = toLoginOtpCharacters(text);
         if (!incoming) return;
         // A whole code always fills every box, wherever it was pasted
-        const start = incoming.length >= SIGN_IN_CODE_LENGTH ? 0 : index;
+        const start = incoming.length >= LOGIN_OTP_LENGTH ? 0 : index;
         const next = [...characters];
-        Array.from(incoming.slice(0, SIGN_IN_CODE_LENGTH - start)).forEach((char, offset) => {
+        Array.from(incoming.slice(0, LOGIN_OTP_LENGTH - start)).forEach((char, offset) => {
             next[start + offset] = char;
         });
         update(next);
@@ -99,7 +97,7 @@ const SignInCodeInput: FC<SignInCodeInputProps> = ({
         } else if (event.key === "ArrowLeft" && index > 0) {
             event.preventDefault();
             focusBox(index - 1);
-        } else if (event.key === "ArrowRight" && index < SIGN_IN_CODE_LENGTH - 1) {
+        } else if (event.key === "ArrowRight" && index < LOGIN_OTP_LENGTH - 1) {
             event.preventDefault();
             focusBox(index + 1);
         }
@@ -122,7 +120,7 @@ const SignInCodeInput: FC<SignInCodeInputProps> = ({
             >
                 {characters.map((char, index) => (
                     <Fragment key={index}>
-                        {index === SIGN_IN_CODE_GROUP_LENGTH && (
+                        {index === LOGIN_OTP_GROUP_LENGTH && (
                             <Typography aria-hidden sx={{ px: 0.25, fontSize: "1.5rem" }}>
                                 -
                             </Typography>
@@ -140,7 +138,7 @@ const SignInCodeInput: FC<SignInCodeInputProps> = ({
                             }}
                             sx={{ flex: "1 1 0", minWidth: 0, maxWidth: "3rem" }}
                             inputProps={{
-                                "aria-label": characterLabel(index + 1, SIGN_IN_CODE_LENGTH),
+                                "aria-label": characterLabel(index + 1, LOGIN_OTP_LENGTH),
                                 "aria-describedby": helperTextId,
                                 // Lets the OS/browser offer the code from the mail app
                                 autoComplete: index === 0 ? "one-time-code" : "off",
@@ -166,4 +164,4 @@ const SignInCodeInput: FC<SignInCodeInputProps> = ({
     );
 };
 
-export default SignInCodeInput;
+export default LoginOtpInput;

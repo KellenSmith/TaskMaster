@@ -397,4 +397,4 @@ For signing in on a device where the member can't open the email's link, such as
 ## Notes
 
 - Each scenario should be executed in sequence.
-- All email notifications should be verified for the correct recipient and, where the mail carries a link, the presence of that link. Email body content is not verified, except for reading the sign-in code in flow 18.
+- All email notifications should be verified for the correct recipient and, where the mail carries a link, the presence of that link. Email body content is not verified, except for reading the login OTP in flow 18.

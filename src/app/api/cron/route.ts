@@ -11,7 +11,7 @@ import {
     purgeStaleMembershipApplications,
     expiringMembershipMaintenance,
     processNewsletterBacklog,
-    purgeExpiredSignInCodes,
+    purgeExpiredLoginOtps,
 } from "./cron";
 
 const isRequestAuthorized = (request: NextRequest): boolean => {
@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
         purgeStaleMembershipApplications(),
         expiringMembershipMaintenance(),
         processNewsletterBacklog(),
-        purgeExpiredSignInCodes(),
+        purgeExpiredLoginOtps(),
     ]);
 
     return new NextResponse("OK", {

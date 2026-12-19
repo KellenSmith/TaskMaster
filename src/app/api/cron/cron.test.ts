@@ -9,7 +9,7 @@ import {
     expiringMembershipMaintenance,
     processNewsletterBacklog,
     purgeStaleMembershipApplications,
-    purgeExpiredSignInCodes,
+    purgeExpiredLoginOtps,
 } from "./cron";
 
 vi.mock("react", async () => ({
@@ -220,27 +220,27 @@ describe("cron jobs", () => {
         });
     });
 
-    describe("purgeExpiredSignInCodes", () => {
-        it("deletes expired sign-in codes", async () => {
-            vi.mocked(prisma.signInCode.deleteMany).mockResolvedValue({ count: 2 });
+    describe("purgeExpiredLoginOtps", () => {
+        it("deletes expired login OTPs", async () => {
+            vi.mocked(prisma.loginOtp.deleteMany).mockResolvedValue({ count: 2 });
 
-            await purgeExpiredSignInCodes();
+            await purgeExpiredLoginOtps();
 
-            expect(prisma.signInCode.deleteMany).toHaveBeenCalledWith({
+            expect(prisma.loginOtp.deleteMany).toHaveBeenCalledWith({
                 where: { expires_at: { lt: mockedNow.toDate() } },
             });
             expect(logSpy).toHaveBeenCalledWith(
-                expect.stringContaining("Purged 2 expired sign-in code(s)"),
+                expect.stringContaining("Purged 2 expired login OTP(s)"),
             );
         });
 
         it("logs and throws on error", async () => {
-            vi.mocked(prisma.signInCode.deleteMany).mockRejectedValue(new Error("fail"));
+            vi.mocked(prisma.loginOtp.deleteMany).mockRejectedValue(new Error("fail"));
 
-            await expect(purgeExpiredSignInCodes()).rejects.toThrow("fail");
+            await expect(purgeExpiredLoginOtps()).rejects.toThrow("fail");
 
             expect(errorSpy).toHaveBeenCalledWith(
-                expect.stringContaining("Error when purging expired sign-in codes: fail"),
+                expect.stringContaining("Error when purging expired login OTPs: fail"),
             );
         });
     });

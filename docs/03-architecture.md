@@ -32,7 +32,7 @@ sequenceDiagram
     participant B as Browser (login page)
     participant L as login action
     participant AJ as Auth.js
-    participant C as sign-in-code-helpers
+    participant C as login-otp-helpers
     participant DB as Prisma/DB
     participant M as Mail
 
@@ -42,19 +42,19 @@ sequenceDiagram
     L->>C: isSignInEmailRateLimited (max 5 per 15 min)
     L->>AJ: signIn("email")
     AJ->>AJ: callbacks.signIn: existing, non-blacklisted member only
-    AJ->>C: sendVerificationRequest → issueSignInCode
+    AJ->>C: sendVerificationRequest → issueLoginOtp
     C->>DB: Cancel older codes, store HMAC of new code (expires in 15 min)
     AJ->>M: Email with magic link + code
     B-->>U: Code step ("Check your email")
     alt Open the link (on any device)
         U->>AJ: GET /api/auth/callback/email
         AJ->>DB: Use up verification token
-        AJ->>C: events.signIn → cancelSignInCodes
+        AJ->>C: events.signIn → cancelLoginOtps
         AJ-->>U: Session cookie, redirect to landing page
     else Type the code (on the device that asked)
         U->>B: Enter code in the 4+4 boxes
-        B->>AJ: signIn("email-code", { email, code })
-        AJ->>C: authorize → redeemSignInCode
+        B->>AJ: signIn("login-otp", { email, code })
+        AJ->>C: authorize → redeemLoginOtp
         C->>DB: Use up an attempt (max 5), compare in constant time, claim the code
         C->>DB: Delete the email's magic-link token
         AJ->>AJ: callbacks.signIn
@@ -107,9 +107,9 @@ sequenceDiagram
 Key files
 
 - `src/middleware.ts` — auth gating + headers
-- `src/app/lib/auth/auth.ts` — NextAuth config, including the `email-code` provider
-- `src/app/lib/sign-in-code-helpers.ts` — issuing, rate limiting and redeeming sign-in codes (server only; must never be a `"use server"` file, since it returns plaintext codes)
-- `src/app/lib/sign-in-code-format.ts` — the code format, shared by server, client and E2E tests
+- `src/app/lib/auth/auth.ts` — NextAuth config, including the `login-otp` provider
+- `src/app/lib/auth/login-otp-helpers.ts` — issuing, rate limiting and redeeming login OTPs (server only; must never be a `"use server"` file, since it returns plaintext codes)
+- `src/app/lib/auth/login-otp-format.ts` — the code format, shared by server, client and E2E tests
 - `src/app/lib/**/*.ts` — server actions and helpers
 - `prisma/schema.prisma` — data model
 - `next.config.mjs` — security headers and image allowlist

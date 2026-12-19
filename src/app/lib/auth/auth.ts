@@ -9,9 +9,9 @@ import "./auth-types";
 import { createElement } from "react";
 import SignInEmailTemplate from "../mail-service/mail-templates/SignInEmailTemplate";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
-import { cancelSignInCodes, issueSignInCode, redeemSignInCode } from "../sign-in-code-helpers";
+import { cancelLoginOtps, issueLoginOtp, redeemLoginOtp } from "./login-otp-helpers";
 import { isMemberBlacklisted } from "../utils";
-import { SignInWithCodeSchema } from "../zod-schemas";
+import { LoginWithOtpSchema } from "../zod-schemas";
 import GlobalConstants from "../../GlobalConstants";
 
 const EMAIL_FROM = process.env.EMAIL;
@@ -39,7 +39,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 // goes through this function, including ones requested directly through
                 // Auth.js's own sign-in endpoint. So the per-account rate limit always
                 // applies: a SignInRateLimitError propagates and no email is sent.
-                const code = await issueSignInCode(email);
+                const code = await issueLoginOtp(email);
                 try {
                     const mailContent = createElement(SignInEmailTemplate, {
                         email,
@@ -59,7 +59,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
         // Sign in on the device that requested the email, by typing the code from it
         Credentials({
-            id: GlobalConstants.EMAIL_CODE,
+            id: GlobalConstants.LOGIN_OTP,
             name: "Email code",
             credentials: {
                 email: { label: "Email", type: "email" },
@@ -67,18 +67,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             },
             authorize: async (credentials) => {
                 // Revalidate input with zod schema - don't trust the client
-                const parsed = SignInWithCodeSchema.safeParse(credentials);
+                const parsed = LoginWithOtpSchema.safeParse(credentials);
                 if (!parsed.success) return null;
                 // Returns the user including `email`, which the signIn callback requires
-                return redeemSignInCode(parsed.data.email, parsed.data.code);
+                return redeemLoginOtp(parsed.data.email, parsed.data.code);
             },
         }),
     ],
     events: {
         // One email, one sign-in: using the magic link cancels the code from the same email.
-        // (Redeeming the code removes the magic link, see redeemSignInCode.)
+        // (Redeeming the code removes the magic link, see redeemLoginOtp.)
         async signIn({ user, account }) {
-            if (account?.provider === "email" && user.id) await cancelSignInCodes(user.id);
+            if (account?.provider === "email" && user.id) await cancelLoginOtps(user.id);
         },
     },
     session: { strategy: "jwt" },

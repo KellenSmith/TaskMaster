@@ -53,7 +53,7 @@ const LanguageTranslations = {
         [Language.swedish]: "Fyll i alla 8 tecknen från mejlet.",
         [Language.english]: "Fill in all 8 characters from the email.",
     },
-    signInWithCode: {
+    loginWithOtp: {
         [Language.swedish]: "Logga in med kod",
         [Language.english]: "Sign in with code",
     },

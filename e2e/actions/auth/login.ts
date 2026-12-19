@@ -9,14 +9,14 @@ export async function requestLoginLink(page: Page, email: string) {
 }
 
 // Types the code as a person would: into the first box, which moves along by itself
-export async function enterSignInCode(page: Page, code: string) {
+export async function enterLoginOtp(page: Page, code: string) {
     await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
     await page.getByRole("textbox", { name: "Sign-in code, character 1 of 8" }).click();
     await page.keyboard.type(code);
     await page.getByRole("button", { name: "Sign in with code", exact: true }).click();
 }
 
-export async function verifySignInCodeRejected(page: Page) {
+export async function verifyLoginOtpRejected(page: Page) {
     await expect(
         page.getByText("That code didn't work. Check it and try again, or send a new email."),
     ).toBeVisible();

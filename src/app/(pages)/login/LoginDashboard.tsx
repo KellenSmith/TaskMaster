@@ -4,13 +4,13 @@ import Form from "../../ui/form/Form";
 import { Alert, AlertTitle, Button, Stack, Typography } from "@mui/material";
 import { FC, FormEvent, useState, useTransition } from "react";
 import { signIn } from "next-auth/react";
-import { LoginSchema, SignInWithCodeSchema } from "../../lib/zod-schemas";
+import { LoginSchema, LoginWithOtpSchema } from "../../lib/zod-schemas";
 import { browserRedirect, clientRedirect } from "../../lib/utils";
 import { useRouter } from "next/navigation";
 import { useUserContext } from "../../context/UserContext";
 import LanguageTranslations from "./LanguageTranslations";
 import { login } from "../../lib/user-actions";
-import SignInCodeInput from "./SignInCodeInput";
+import LoginOtpInput from "./LoginOtpInput";
 
 interface LoginDashboardProps {
     // Auth.js error type from /login?error=…, set when a sign-in link could not be used
@@ -48,7 +48,7 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
         setCodeError(null);
 
         // The boxes only accept valid characters, so the only way to fail here is a gap
-        const parsed = SignInWithCodeSchema.safeParse({ email: submittedEmail, code });
+        const parsed = LoginWithOtpSchema.safeParse({ email: submittedEmail, code });
         if (!parsed.success) {
             setCodeError(LanguageTranslations.codeIncomplete[language]);
             return;
@@ -56,7 +56,7 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
 
         startVerifying(async () => {
             try {
-                const result = await signIn(GlobalConstants.EMAIL_CODE, {
+                const result = await signIn(GlobalConstants.LOGIN_OTP, {
                     email: parsed.data.email,
                     code: parsed.data.code,
                     redirect: false,
@@ -94,7 +94,7 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
                 </Alert>
                 <form onSubmit={submitCode} noValidate>
                     <Stack spacing={2}>
-                        <SignInCodeInput
+                        <LoginOtpInput
                             label={LanguageTranslations.enterCode[language]}
                             characterLabel={LanguageTranslations.codeCharacterLabel[language]}
                             helperText={codeError ?? LanguageTranslations.codeHelp[language]}
@@ -102,7 +102,7 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
                             onChange={setCode}
                         />
                         <Button type="submit" variant="contained" loading={isVerifying}>
-                            {LanguageTranslations.signInWithCode[language]}
+                            {LanguageTranslations.loginWithOtp[language]}
                         </Button>
                     </Stack>
                 </form>

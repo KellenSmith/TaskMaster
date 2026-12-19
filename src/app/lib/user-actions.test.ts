@@ -573,7 +573,7 @@ describe("user-actions", () => {
                 email: "member@example.com",
                 blacklist_entry: null,
             } as any);
-            vi.mocked(prisma.signInCode.count).mockResolvedValue(5);
+            vi.mocked(prisma.loginOtp.count).mockResolvedValue(5);
 
             const result = await userActions.login(buildFormData({ email: "member@example.com" }));
 

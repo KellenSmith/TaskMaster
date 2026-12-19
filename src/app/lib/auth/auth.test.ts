@@ -59,20 +59,20 @@ vi.mock("../mail-service/mail-service", () => ({
     sendMail: sendMailMock,
 }));
 
-const issueSignInCodeMock = vi.hoisted(() => vi.fn());
-const redeemSignInCodeMock = vi.hoisted(() => vi.fn());
-const cancelSignInCodesMock = vi.hoisted(() => vi.fn());
-vi.mock("../sign-in-code-helpers", () => ({
-    issueSignInCode: issueSignInCodeMock,
-    redeemSignInCode: redeemSignInCodeMock,
-    cancelSignInCodes: cancelSignInCodesMock,
+const issueLoginOtpMock = vi.hoisted(() => vi.fn());
+const redeemLoginOtpMock = vi.hoisted(() => vi.fn());
+const cancelLoginOtpsMock = vi.hoisted(() => vi.fn());
+vi.mock("./login-otp-helpers", () => ({
+    issueLoginOtp: issueLoginOtpMock,
+    redeemLoginOtp: redeemLoginOtpMock,
+    cancelLoginOtps: cancelLoginOtpsMock,
 }));
 
 describe("auth.ts", () => {
     beforeEach(() => {
         nextAuthOptions = undefined;
         sendMailMock.mockClear();
-        issueSignInCodeMock.mockResolvedValue("ABCD-EFGH");
+        issueLoginOtpMock.mockResolvedValue("ABCD-EFGH");
     });
 
     const loadAuthModule = async (): Promise<NextAuthOptions> => {
@@ -111,7 +111,7 @@ describe("auth.ts", () => {
         expect(recipients).toEqual(["user@example.com"]);
         expect(subject).toBe("Sign in to TaskMaster");
         expect(content?.type?.name).toBe("SignInEmailTemplate");
-        expect(issueSignInCodeMock).toHaveBeenCalledWith("user@example.com");
+        expect(issueLoginOtpMock).toHaveBeenCalledWith("user@example.com");
         expect(content?.props).toMatchObject({
             email: "user@example.com",
             url: "https://example.com/signin",
@@ -121,7 +121,7 @@ describe("auth.ts", () => {
 
     it("sends the email without a code when none was issued", async () => {
         process.env.EMAIL = "test@example.com";
-        issueSignInCodeMock.mockResolvedValue(null);
+        issueLoginOtpMock.mockResolvedValue(null);
         const options = await loadAuthModule();
 
         await options.providers[0].sendVerificationRequest({
@@ -136,7 +136,7 @@ describe("auth.ts", () => {
     it("sends no email when issuing the code fails, e.g. when rate limited", async () => {
         process.env.EMAIL = "test@example.com";
         const rateLimitError = new Error("Too many sign-in emails requested for this account");
-        issueSignInCodeMock.mockRejectedValue(rateLimitError);
+        issueLoginOtpMock.mockRejectedValue(rateLimitError);
         const options = await loadAuthModule();
 
         await expect(
@@ -227,7 +227,7 @@ describe("auth.ts", () => {
         });
     });
 
-    describe("email-code credentials provider", () => {
+    describe("login-otp credentials provider", () => {
         const redeemedUser = {
             id: "user-1",
             email: "member@example.com",
@@ -239,8 +239,8 @@ describe("auth.ts", () => {
         const loadAuthorize = async () => {
             process.env.EMAIL = "test@example.com";
             const options = await loadAuthModule();
-            const provider = options.providers.find((p) => p.options?.id === "email-code");
-            if (!provider?.options) throw new Error("email-code provider not configured");
+            const provider = options.providers.find((p) => p.options?.id === "login-otp");
+            if (!provider?.options) throw new Error("login-otp provider not configured");
             return { options, authorize: provider.options.authorize };
         };
 
@@ -248,6 +248,10 @@ describe("auth.ts", () => {
             ["no credentials", {}],
             ["an invalid email", { email: "not-an-email", code: "ABCD-EFGH" }],
             ["a code that is too short", { email: "member@example.com", code: "ABCD-EFG" }],
+            [
+                "a code padded beyond the length limit",
+                { email: "member@example.com", code: `${" ".repeat(9)}ABCD-EFGH` },
+            ],
             [
                 "a code with characters outside the alphabet",
                 { email: "member@example.com", code: "ABCD-EFG1" },
@@ -257,34 +261,34 @@ describe("auth.ts", () => {
             const { authorize } = await loadAuthorize();
 
             await expect(authorize(credentials)).resolves.toBeNull();
-            expect(redeemSignInCodeMock).not.toHaveBeenCalled();
+            expect(redeemLoginOtpMock).not.toHaveBeenCalled();
         });
 
         it("normalises the email and code before redeeming", async () => {
-            redeemSignInCodeMock.mockResolvedValue(redeemedUser);
+            redeemLoginOtpMock.mockResolvedValue(redeemedUser);
             const { authorize } = await loadAuthorize();
 
             await authorize({ email: "Member@Example.com", code: " abcd efgh " });
 
-            expect(redeemSignInCodeMock).toHaveBeenCalledWith("member@example.com", "ABCD-EFGH");
+            expect(redeemLoginOtpMock).toHaveBeenCalledWith("member@example.com", "ABCD-EFGH");
         });
 
         it("returns the redeemed user, or null when the code is rejected", async () => {
             const { authorize } = await loadAuthorize();
 
-            redeemSignInCodeMock.mockResolvedValueOnce(redeemedUser);
+            redeemLoginOtpMock.mockResolvedValueOnce(redeemedUser);
             await expect(
                 authorize({ email: "member@example.com", code: "ABCD-EFGH" }),
             ).resolves.toEqual(redeemedUser);
 
-            redeemSignInCodeMock.mockResolvedValueOnce(null);
+            redeemLoginOtpMock.mockResolvedValueOnce(null);
             await expect(
                 authorize({ email: "member@example.com", code: "ABCD-EFGH" }),
             ).resolves.toBeNull();
         });
 
         it("returns a user that passes the signIn callback", async () => {
-            redeemSignInCodeMock.mockResolvedValue(redeemedUser);
+            redeemLoginOtpMock.mockResolvedValue(redeemedUser);
             vi.mocked(prisma.user.findUnique).mockResolvedValue({ blacklist_entry: null } as any);
             const { options, authorize } = await loadAuthorize();
 
@@ -304,7 +308,7 @@ describe("auth.ts", () => {
 
             await options.events.signIn({ user: { id: "user-1" }, account: { provider: "email" } });
 
-            expect(cancelSignInCodesMock).toHaveBeenCalledWith("user-1");
+            expect(cancelLoginOtpsMock).toHaveBeenCalledWith("user-1");
         });
 
         it("leaves codes alone for code sign-ins, which use up the code themselves", async () => {
@@ -313,10 +317,10 @@ describe("auth.ts", () => {
 
             await options.events.signIn({
                 user: { id: "user-1" },
-                account: { provider: "email-code" },
+                account: { provider: "login-otp" },
             });
 
-            expect(cancelSignInCodesMock).not.toHaveBeenCalled();
+            expect(cancelLoginOtpsMock).not.toHaveBeenCalled();
         });
     });
 

@@ -62,7 +62,7 @@ and requires card payments to be enabled for the test account. Place E2E
 specs under `e2e/` with a `.spec.ts` suffix; Vitest excludes that directory.
 Use `e2e/fixtures.ts` for session and blob-cleanup fixtures,
 `e2e/support/db/seed.ts` for data factories, and
-`e2e/support/mail/read-mail.ts` to find messages, magic links and sign-in codes.
+`e2e/support/mail/read-mail.ts` to find messages, magic links and login OTPs.
 `signInAs` replaces session cookies and reloads open application pages so
 their user context reflects the new identity. Blank and external pages are
 not reloaded. Each spec

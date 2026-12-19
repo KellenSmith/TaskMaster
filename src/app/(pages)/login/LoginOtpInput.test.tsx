@@ -1,12 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import SignInCodeInput from "./SignInCodeInput";
+import LoginOtpInput from "./LoginOtpInput";
 
 const onChange = vi.fn();
 
 const renderInput = (error = false) =>
     render(
-        <SignInCodeInput
+        <LoginOtpInput
             label="Sign-in code"
             characterLabel={(position, total) => `Sign-in code, character ${position} of ${total}`}
             helperText="Type or paste the 8 characters from the email."
@@ -21,7 +21,7 @@ const boxValues = () =>
     Array.from({ length: 8 }, (_, index) => (box(index + 1) as HTMLInputElement).value);
 const lastReported = () => onChange.mock.calls.at(-1)?.[0];
 
-describe("SignInCodeInput", () => {
+describe("LoginOtpInput", () => {
     it("renders eight labelled boxes in a group, with the help text", () => {
         renderInput();
 

@@ -27,7 +27,7 @@ import { getLoggedInUser, getUserCacheTag, getUserLanguage } from "./user-helper
 import { getUniqueConstraintFields, prismaErrorCodes } from "../../prisma/prisma-error-codes";
 import { connection } from "next/server";
 import dayjs from "dayjs";
-import { isSignInEmailRateLimited } from "./sign-in-code-helpers";
+import { isSignInEmailRateLimited } from "./auth/login-otp-helpers";
 
 export const createUser = async (formData: FormData): Promise<void> => {
     // Allow all users to create new accounts (submit membership applications) - no need to check for admin privileges here
