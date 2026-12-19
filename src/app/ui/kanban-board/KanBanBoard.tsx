@@ -111,6 +111,7 @@ const KanBanBoard = ({
                     ))}
                 </Grid>
                 <KanBanBoardMenu
+                    eventPromise={eventPromise}
                     tasksPromise={tasksPromise}
                     appliedFilter={appliedFilter}
                     setAppliedFilter={setAppliedFilter}

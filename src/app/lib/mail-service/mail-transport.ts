@@ -6,6 +6,19 @@ import type { Transporter } from "nodemailer";
 const globalMailService = global as { mailTransport?: Transporter }; // Transporter type from nodemailer
 
 export async function getMailTransport(): Promise<Transporter> {
+    if (process.env.E2E_MAIL_DIR) {
+        if (process.env.NODE_ENV === "production") {
+            throw new Error("E2E mail capture cannot be used in production");
+        }
+        if (!globalMailService.mailTransport) {
+            const { createE2EMailTransport } = await import("./e2e-mail-transport");
+            globalMailService.mailTransport = await createE2EMailTransport(
+                process.env.E2E_MAIL_DIR,
+            );
+        }
+        return globalMailService.mailTransport;
+    }
+
     if (
         !process.env.SMTP_PORT ||
         !process.env.SMTP_HOST ||

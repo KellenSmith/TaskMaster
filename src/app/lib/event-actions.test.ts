@@ -450,14 +450,66 @@ describe("event-actions", () => {
     });
 
     describe("publishEvent", () => {
-        it("publishes event and revalidates cache", async () => {
+        beforeEach(() => {
+            vi.mocked(prisma.event.findUniqueOrThrow).mockResolvedValue({
+                id: eventId,
+                status: EventStatus.pending_approval,
+                max_participants: 20,
+                host: { email: "host@example.com" },
+                tickets: [],
+            } as any);
+            vi.mocked(prisma.eventParticipant.findMany).mockResolvedValue([]);
+        });
+
+        it("publishes an approved event and notifies the host", async () => {
+            vi.mocked(getOrganizationSettings).mockResolvedValue({
+                event_manager_email: "manager@example.com",
+            } as any);
+            vi.mocked(isUserAdmin).mockReturnValue(true);
             await eventActions.publishEvent(eventId);
 
             expect(vi.mocked(prisma.event.update)).toHaveBeenCalledWith({
                 where: { id: eventId },
                 data: { status: EventStatus.published },
             });
+            expect(vi.mocked(sendMail)).toHaveBeenCalledWith(
+                ["host@example.com"],
+                "Event published",
+                expect.anything(),
+            );
             expect(vi.mocked(revalidateTag)).toHaveBeenCalledWith(GlobalConstants.EVENT, "max");
+        });
+
+        it("rejects publication by a non-admin when approval is required", async () => {
+            vi.mocked(getOrganizationSettings).mockResolvedValue({
+                event_manager_email: "manager@example.com",
+            } as any);
+            vi.mocked(isUserAdmin).mockReturnValue(false);
+
+            await expect(eventActions.publishEvent(eventId)).rejects.toThrow(
+                "You are not authorized to publish this event",
+            );
+            expect(vi.mocked(prisma.event.update)).not.toHaveBeenCalled();
+            expect(vi.mocked(sendMail)).not.toHaveBeenCalled();
+        });
+
+        it("does not notify the host again when already published", async () => {
+            vi.mocked(prisma.event.findUniqueOrThrow).mockResolvedValue({
+                status: EventStatus.published,
+                max_participants: 20,
+                host: { email: "host@example.com" },
+                tickets: [],
+            } as any);
+
+            await eventActions.publishEvent(eventId);
+            expect(vi.mocked(sendMail)).not.toHaveBeenCalled();
+        });
+
+        it("does not publish when the host notification fails", async () => {
+            vi.mocked(sendMail).mockRejectedValue(new Error("Mail unavailable"));
+
+            await expect(eventActions.publishEvent(eventId)).rejects.toThrow("Mail unavailable");
+            expect(vi.mocked(prisma.event.update)).not.toHaveBeenCalled();
         });
 
         it("throws error on invalid event ID format", async () => {

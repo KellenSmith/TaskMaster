@@ -6,6 +6,11 @@ import NotificationContextProvider from "../../context/NotificationContext";
 import { addEventReserve, deleteEventReserve } from "../../lib/event-reserve-actions";
 import { Language } from "../../../prisma/generated/enums";
 
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+    useRouter: () => ({ refresh }),
+}));
+
 vi.mock("../../lib/event-reserve-actions", () => ({
     addEventReserve: vi.fn(),
     deleteEventReserve: vi.fn(),
@@ -152,6 +157,7 @@ describe("ReserveDashboard", () => {
             expect(addEventReserve).toHaveBeenCalledWith("user-1", "event-1");
         });
         expect(await screen.findByText("You have joined the reserve list.")).toBeInTheDocument();
+        expect(refresh).toHaveBeenCalledOnce();
     });
 
     it("shows error notification when joining reserve list fails", async () => {
@@ -164,6 +170,7 @@ describe("ReserveDashboard", () => {
         expect(
             await screen.findByText("Failed to add you to the reserve list."),
         ).toBeInTheDocument();
+        expect(refresh).not.toHaveBeenCalled();
     });
 
     it("leaves reserve list and shows success notification on proceed", async () => {
@@ -178,6 +185,7 @@ describe("ReserveDashboard", () => {
             expect(deleteEventReserve).toHaveBeenCalledWith("user-1", "event-1");
         });
         expect(await screen.findByText("You have left the reserve list.")).toBeInTheDocument();
+        expect(refresh).toHaveBeenCalledOnce();
     });
 
     it("shows error notification when leaving reserve list fails", async () => {
@@ -190,6 +198,7 @@ describe("ReserveDashboard", () => {
         await userEvent.click(screen.getByRole("button", { name: "Proceed" }));
 
         expect(await screen.findByText("Failed to leave the reserve list.")).toBeInTheDocument();
+        expect(refresh).not.toHaveBeenCalled();
     });
 
     it("renders swedish reserve state texts", async () => {
