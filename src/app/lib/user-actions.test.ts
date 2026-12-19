@@ -567,22 +567,6 @@ describe("user-actions", () => {
             });
         });
 
-        it("returns a rate limit message and sends no email when too many were requested", async () => {
-            vi.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue({
-                ...testdata.user,
-                email: "member@example.com",
-                blacklist_entry: null,
-            } as any);
-            vi.mocked(prisma.loginOtp.count).mockResolvedValue(5);
-
-            const result = await userActions.login(buildFormData({ email: "member@example.com" }));
-
-            expect(result).toBe(
-                "Too many sign-in emails have been requested. Please wait a few minutes and try again.",
-            );
-            expect(vi.mocked(signIn)).not.toHaveBeenCalled();
-        });
-
         it("rejects invalid login input", async () => {
             const formData = buildFormData({ email: "not-an-email" });
 

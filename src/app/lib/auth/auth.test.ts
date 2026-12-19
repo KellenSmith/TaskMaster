@@ -61,11 +61,11 @@ vi.mock("../mail-service/mail-service", () => ({
 
 const issueLoginOtpMock = vi.hoisted(() => vi.fn());
 const redeemLoginOtpMock = vi.hoisted(() => vi.fn());
-const cancelLoginOtpsMock = vi.hoisted(() => vi.fn());
+const deleteLoginOtpMock = vi.hoisted(() => vi.fn());
 vi.mock("./login-otp-helpers", () => ({
     issueLoginOtp: issueLoginOtpMock,
     redeemLoginOtp: redeemLoginOtpMock,
-    cancelLoginOtps: cancelLoginOtpsMock,
+    deleteLoginOtp: deleteLoginOtpMock,
 }));
 
 describe("auth.ts", () => {
@@ -133,10 +133,12 @@ describe("auth.ts", () => {
         expect(sendMailMock.mock.calls[0][2]?.props).toMatchObject({ code: null });
     });
 
-    it("sends no email when issuing the code fails, e.g. when rate limited", async () => {
+    it("sends no email when issuing the code fails, e.g. within the cooldown", async () => {
         process.env.EMAIL = "test@example.com";
-        const rateLimitError = new Error("Too many sign-in emails requested for this account");
-        issueLoginOtpMock.mockRejectedValue(rateLimitError);
+        const cooldownError = new Error(
+            "A sign-in email was sent to this account less than a minute ago",
+        );
+        issueLoginOtpMock.mockRejectedValue(cooldownError);
         const options = await loadAuthModule();
 
         await expect(
@@ -144,7 +146,7 @@ describe("auth.ts", () => {
                 identifier: "user@example.com",
                 url: "https://example.com/signin",
             }),
-        ).rejects.toBe(rateLimitError);
+        ).rejects.toBe(cooldownError);
 
         expect(sendMailMock).not.toHaveBeenCalled();
     });
@@ -308,7 +310,7 @@ describe("auth.ts", () => {
 
             await options.events.signIn({ user: { id: "user-1" }, account: { provider: "email" } });
 
-            expect(cancelLoginOtpsMock).toHaveBeenCalledWith("user-1");
+            expect(deleteLoginOtpMock).toHaveBeenCalledWith("user-1");
         });
 
         it("leaves codes alone for code sign-ins, which use up the code themselves", async () => {
@@ -320,7 +322,7 @@ describe("auth.ts", () => {
                 account: { provider: "login-otp" },
             });
 
-            expect(cancelLoginOtpsMock).not.toHaveBeenCalled();
+            expect(deleteLoginOtpMock).not.toHaveBeenCalled();
         });
     });
 

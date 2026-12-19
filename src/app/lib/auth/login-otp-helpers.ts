@@ -1,6 +1,7 @@
 import crypto from "crypto";
-import { prisma, TransactionClient } from "../../../prisma/prisma-client";
+import { prisma } from "../../../prisma/prisma-client";
 import { Prisma } from "../../../prisma/generated/client";
+import { prismaErrorCodes } from "../../../prisma/prisma-error-codes";
 import { isMemberBlacklisted } from "../utils";
 import { formatLoginOtp, LOGIN_OTP_ALPHABET, LOGIN_OTP_LENGTH } from "./login-otp-format";
 
@@ -11,19 +12,17 @@ import { formatLoginOtp, LOGIN_OTP_ALPHABET, LOGIN_OTP_LENGTH } from "./login-ot
 
 export const LOGIN_OTP_TTL_MINUTES = 15;
 
-// Guesses allowed per code. With SIGN_IN_EMAIL_RATE_LIMIT_MAX codes per window, that's at most
-// 25 guesses per account per 15 minutes against ~8.5 * 10^11 possible codes.
+// Minimum time between sign-in emails to one account, so nobody can flood a member's inbox
+export const LOGIN_OTP_REISSUE_COOLDOWN_SECONDS = 60;
+
+// Guesses allowed per code. With at most one new code a minute, that's 5 guesses a minute
+// against ~8.5 * 10^11 possible codes.
 export const LOGIN_OTP_MAX_ATTEMPTS = 5;
 
-// Max sign-in emails (and therefore codes) per account within the window. Also caps how
-// many codes an attacker can make us issue, and so how many guesses they get.
-export const SIGN_IN_EMAIL_RATE_LIMIT_MAX = 5;
-export const SIGN_IN_EMAIL_RATE_LIMIT_WINDOW_MINUTES = 15;
-
-export class SignInRateLimitError extends Error {
+export class LoginOtpCooldownError extends Error {
     constructor() {
-        super("Too many sign-in emails requested for this account");
-        this.name = "SignInRateLimitError";
+        super("A sign-in email was sent to this account less than a minute ago");
+        this.name = "LoginOtpCooldownError";
     }
 }
 
@@ -47,25 +46,10 @@ export const hashLoginOtp = (code: string): string => {
     return crypto.createHmac("sha256", secret).update(code).digest("hex");
 };
 
-export const isSignInEmailRateLimited = async (user_id: string): Promise<boolean> => {
-    // Counts every code issued in the window, including used and superseded ones. Rows in
-    // the window are never purged by cron, since they can't have expired yet.
-    const recentCodeCount = await prisma.loginOtp.count({
-        where: {
-            user_id,
-            created_at: {
-                gt: new Date(Date.now() - SIGN_IN_EMAIL_RATE_LIMIT_WINDOW_MINUTES * 60 * 1000),
-            },
-        },
-    });
-    return recentCodeCount >= SIGN_IN_EMAIL_RATE_LIMIT_MAX;
-};
-
 /**
- * Issues a new login OTP for the account with this email and returns the
- * plaintext code for the sign-in email. Any earlier unused code is superseded, so only the
- * newest code works. Returns null if there's no eligible account, so no code is offered.
- * Throws SignInRateLimitError if too many emails were requested recently.
+ * Issues a new login OTP for the account with this email, replacing any earlier one, and
+ * returns the plaintext code for the sign-in email. Returns null if there's no eligible
+ * account. Throws LoginOtpCooldownError if the current code was issued within the cooldown.
  */
 export const issueLoginOtp = async (email: string): Promise<string | null> => {
     const user = await prisma.user.findUnique({
@@ -74,36 +58,40 @@ export const issueLoginOtp = async (email: string): Promise<string | null> => {
     });
     if (!user || isMemberBlacklisted(user)) return null;
 
-    if (await isSignInEmailRateLimited(user.id)) throw new SignInRateLimitError();
-
     const code = generateLoginOtp();
-    const now = new Date();
-    await prisma.$transaction(async (tx) => {
-        await cancelLoginOtps(user.id, now, tx);
-        await tx.loginOtp.create({
-            data: {
-                user_id: user.id,
-                code_hash: hashLoginOtp(code),
-                expires_at: new Date(now.getTime() + LOGIN_OTP_TTL_MINUTES * 60 * 1000),
-            },
-        });
+    const now = Date.now();
+    const data = {
+        code_hash: hashLoginOtp(code),
+        failed_attempts: 0,
+        expires_at: new Date(now + LOGIN_OTP_TTL_MINUTES * 60 * 1000),
+    };
+
+    try {
+        await prisma.loginOtp.create({ data: { user_id: user.id, ...data } });
+        return code;
+    } catch (error) {
+        const alreadyHasCode =
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === prismaErrorCodes.uniqueConstraintViolation;
+        if (!alreadyHasCode) throw error;
+    }
+
+    // Replace the existing code only if it was issued before the cooldown (worked out from its
+    // expiry). One conditional update, so concurrent requests can't both get through.
+    const latestAllowedExpiry = new Date(
+        now + (LOGIN_OTP_TTL_MINUTES * 60 - LOGIN_OTP_REISSUE_COOLDOWN_SECONDS) * 1000,
+    );
+    const replaced = await prisma.loginOtp.updateMany({
+        where: { user_id: user.id, expires_at: { lte: latestAllowedExpiry } },
+        data,
     });
+    if (replaced.count !== 1) throw new LoginOtpCooldownError();
     return code;
 };
 
-/**
- * Makes every unused code for the user unusable. consumed_at marks a code as no longer
- * usable, whether it was used, superseded by a newer email, or cancelled by a magic link.
- */
-export const cancelLoginOtps = async (
-    user_id: string,
-    now: Date = new Date(),
-    client: Pick<TransactionClient, "loginOtp"> = prisma,
-): Promise<void> => {
-    await client.loginOtp.updateMany({
-        where: { user_id, consumed_at: null },
-        data: { consumed_at: now },
-    });
+/** Deletes the member's code, e.g. once the magic link from the same email has been used. */
+export const deleteLoginOtp = async (user_id: string): Promise<void> => {
+    await prisma.loginOtp.deleteMany({ where: { user_id } });
 };
 
 const loginOtpMatches = (code: string, code_hash: string): boolean => {
@@ -117,9 +105,11 @@ export type LoginOtpUser = Prisma.UserGetPayload<{
 }>;
 
 /**
- * Checks a typed code against the newest active code for the account. On success the code
- * is used up, the magic link from the same email stops working, and the user is returned
- * for Auth.js to start a session. Every failure returns null, so callers can't tell why.
+ * Checks a typed code against the account's code. On success the code is deleted, the magic
+ * link from the same email stops working, and the user is returned for Auth.js to start a
+ * session. Every failure returns null, so callers can't tell why.
+ * A code that runs out of attempts is kept until it expires: deleting it early would let a
+ * new sign-in email skip the cooldown.
  * `code` must already be in canonical "XXXX-XXXX" form (see LoginWithOtpSchema).
  */
 export const redeemLoginOtp = async (email: string, code: string): Promise<LoginOtpUser | null> => {
@@ -136,35 +126,30 @@ export const redeemLoginOtp = async (email: string, code: string): Promise<Login
     });
     if (!user || isMemberBlacklisted(user)) return null;
 
-    const now = new Date();
-    // Issuing a code cancels the older ones, so at most one can be active
-    const activeCode = await prisma.loginOtp.findFirst({
-        where: { user_id: user.id, consumed_at: null, expires_at: { gt: now } },
-        orderBy: { created_at: "desc" },
-        select: { id: true, code_hash: true },
+    const otp = await prisma.loginOtp.findUnique({
+        where: { user_id: user.id },
+        select: { code_hash: true },
     });
-    if (!activeCode) return null;
+    if (!otp) return null;
 
-    // Use up an attempt atomically *before* comparing. Checking a previously read count
-    // instead would let many parallel guesses all pass the check before any were counted.
-    // The successful attempt is counted too, which doesn't matter as the code is then used.
+    // Use up an attempt atomically *before* comparing, so parallel guesses can't all pass a
+    // previously read count. Matching code_hash means a code replaced meanwhile isn't charged.
     const attempt = await prisma.loginOtp.updateMany({
         where: {
-            id: activeCode.id,
-            consumed_at: null,
-            expires_at: { gt: now },
+            user_id: user.id,
+            code_hash: otp.code_hash,
+            expires_at: { gt: new Date() },
             failed_attempts: { lt: LOGIN_OTP_MAX_ATTEMPTS },
         },
         data: { failed_attempts: { increment: 1 } },
     });
     if (attempt.count !== 1) return null;
 
-    if (!loginOtpMatches(code, activeCode.code_hash)) return null;
+    if (!loginOtpMatches(code, otp.code_hash)) return null;
 
-    // Claim it atomically, so a concurrent redemption or magic-link sign-in can't also win
-    const claimed = await prisma.loginOtp.updateMany({
-        where: { id: activeCode.id, consumed_at: null },
-        data: { consumed_at: now },
+    // Claim it by deleting it, so a concurrent redemption or magic-link sign-in can't also win
+    const claimed = await prisma.loginOtp.deleteMany({
+        where: { user_id: user.id, code_hash: otp.code_hash },
     });
     if (claimed.count !== 1) return null;
 

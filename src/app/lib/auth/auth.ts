@@ -9,7 +9,7 @@ import "./auth-types";
 import { createElement } from "react";
 import SignInEmailTemplate from "../mail-service/mail-templates/SignInEmailTemplate";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
-import { cancelLoginOtps, issueLoginOtp, redeemLoginOtp } from "./login-otp-helpers";
+import { deleteLoginOtp, issueLoginOtp, redeemLoginOtp } from "./login-otp-helpers";
 import { isMemberBlacklisted } from "../utils";
 import { LoginWithOtpSchema } from "../zod-schemas";
 import GlobalConstants from "../../GlobalConstants";
@@ -35,10 +35,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 identifier: string;
                 url: string;
             }) => {
-                // Issued here rather than in the login action because every sign-in email
-                // goes through this function, including ones requested directly through
-                // Auth.js's own sign-in endpoint. So the per-account rate limit always
-                // applies: a SignInRateLimitError propagates and no email is sent.
+                // Issued here so the cooldown also covers Auth.js's own sign-in endpoint. Within
+                // it, LoginOtpCooldownError means no email is sent; the last one's code still works.
                 const code = await issueLoginOtp(email);
                 try {
                     const mailContent = createElement(SignInEmailTemplate, {
@@ -60,7 +58,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         // Sign in on the device that requested the email, by typing the code from it
         Credentials({
             id: GlobalConstants.LOGIN_OTP,
-            name: "Email code",
+            name: "Login OTP",
             credentials: {
                 email: { label: "Email", type: "email" },
                 code: { label: "Code", type: "text" },
@@ -75,10 +73,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         }),
     ],
     events: {
-        // One email, one sign-in: using the magic link cancels the code from the same email.
+        // One email, one sign-in: using the magic link deletes the code from the same email.
         // (Redeeming the code removes the magic link, see redeemLoginOtp.)
         async signIn({ user, account }) {
-            if (account?.provider === "email" && user.id) await cancelLoginOtps(user.id);
+            if (account?.provider === "email" && user.id) await deleteLoginOtp(user.id);
         },
     },
     session: { strategy: "jwt" },

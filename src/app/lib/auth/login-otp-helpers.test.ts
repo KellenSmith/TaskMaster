@@ -1,22 +1,28 @@
 import { describe, expect, it, vi } from "vitest";
 import { prisma } from "../../../prisma/prisma-client";
+import { Prisma } from "../../../prisma/generated/client";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
+import { prismaErrorCodes } from "../../../prisma/prisma-error-codes";
 import {
-    cancelLoginOtps,
+    deleteLoginOtp,
     generateLoginOtp,
     hashLoginOtp,
-    isSignInEmailRateLimited,
     issueLoginOtp,
     redeemLoginOtp,
     LOGIN_OTP_MAX_ATTEMPTS,
+    LOGIN_OTP_REISSUE_COOLDOWN_SECONDS,
     LOGIN_OTP_TTL_MINUTES,
-    SIGN_IN_EMAIL_RATE_LIMIT_MAX,
-    SIGN_IN_EMAIL_RATE_LIMIT_WINDOW_MINUTES,
-    SignInRateLimitError,
+    LoginOtpCooldownError,
 } from "./login-otp-helpers";
 
 const NOW = new Date("2026-12-19T12:00:00.000Z");
-const minutesFromNow = (minutes: number) => new Date(NOW.getTime() + minutes * 60 * 1000);
+const secondsFromNow = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);
+
+const alreadyHasCodeError = () =>
+    new Prisma.PrismaClientKnownRequestError("Unique constraint failed", {
+        code: prismaErrorCodes.uniqueConstraintViolation,
+        clientVersion: "7.8.0",
+    });
 
 describe("login-otp-helpers", () => {
     describe("generateLoginOtp", () => {
@@ -55,34 +61,13 @@ describe("login-otp-helpers", () => {
         });
     });
 
-    describe("isSignInEmailRateLimited", () => {
-        it("counts codes issued to the user within the window", async () => {
-            vi.useFakeTimers();
-            vi.setSystemTime(NOW);
-            vi.mocked(prisma.loginOtp.count).mockResolvedValue(0);
-
-            await isSignInEmailRateLimited("user-1");
-
-            expect(prisma.loginOtp.count).toHaveBeenCalledWith({
-                where: {
-                    user_id: "user-1",
-                    created_at: { gt: minutesFromNow(-SIGN_IN_EMAIL_RATE_LIMIT_WINDOW_MINUTES) },
-                },
-            });
-        });
-
-        it("is not limited below the maximum", async () => {
-            vi.mocked(prisma.loginOtp.count).mockResolvedValue(SIGN_IN_EMAIL_RATE_LIMIT_MAX - 1);
-            await expect(isSignInEmailRateLimited("user-1")).resolves.toBe(false);
-        });
-
-        it("is limited at the maximum", async () => {
-            vi.mocked(prisma.loginOtp.count).mockResolvedValue(SIGN_IN_EMAIL_RATE_LIMIT_MAX);
-            await expect(isSignInEmailRateLimited("user-1")).resolves.toBe(true);
-        });
-    });
-
     describe("issueLoginOtp", () => {
+        const givenMember = () =>
+            vi.mocked(prisma.user.findUnique).mockResolvedValue({
+                id: "user-1",
+                blacklist_entry: null,
+            } as any);
+
         it("returns null and issues nothing for an unknown email", async () => {
             vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
 
@@ -106,65 +91,88 @@ describe("login-otp-helpers", () => {
             expect(prisma.loginOtp.create).not.toHaveBeenCalled();
         });
 
-        it("throws SignInRateLimitError and issues nothing when rate limited", async () => {
-            vi.mocked(prisma.user.findUnique).mockResolvedValue({
-                id: "user-1",
-                blacklist_entry: null,
-            } as any);
-            vi.mocked(prisma.loginOtp.count).mockResolvedValue(SIGN_IN_EMAIL_RATE_LIMIT_MAX);
-
-            await expect(issueLoginOtp("user@example.com")).rejects.toBeInstanceOf(
-                SignInRateLimitError,
-            );
-
-            expect(prisma.loginOtp.create).not.toHaveBeenCalled();
-        });
-
-        it("supersedes earlier codes, stores only the hash and returns the plaintext code", async () => {
+        it("creates the member's code, storing only the hash, and returns the plaintext code", async () => {
             vi.useFakeTimers();
             vi.setSystemTime(NOW);
-            vi.mocked(prisma.user.findUnique).mockResolvedValue({
-                id: "user-1",
-                blacklist_entry: null,
-            } as any);
-            vi.mocked(prisma.loginOtp.count).mockResolvedValue(0);
+            givenMember();
 
             const code = await issueLoginOtp("user@example.com");
 
             expect(code).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
-            expect(prisma.loginOtp.updateMany).toHaveBeenCalledWith({
-                where: { user_id: "user-1", consumed_at: null },
-                data: { consumed_at: NOW },
-            });
             expect(prisma.loginOtp.create).toHaveBeenCalledWith({
                 data: {
                     user_id: "user-1",
                     code_hash: hashLoginOtp(code!),
-                    expires_at: minutesFromNow(LOGIN_OTP_TTL_MINUTES),
+                    failed_attempts: 0,
+                    expires_at: secondsFromNow(LOGIN_OTP_TTL_MINUTES * 60),
                 },
             });
             const storedData = vi.mocked(prisma.loginOtp.create).mock.calls[0][0].data;
             expect(JSON.stringify(storedData)).not.toContain(code);
-            // Supersede must happen before the new code is created
-            expect(vi.mocked(prisma.loginOtp.updateMany).mock.invocationCallOrder[0]).toBeLessThan(
-                vi.mocked(prisma.loginOtp.create).mock.invocationCallOrder[0],
+            expect(prisma.loginOtp.updateMany).not.toHaveBeenCalled();
+        });
+
+        it("replaces an existing code only if it was issued before the cooldown", async () => {
+            vi.useFakeTimers();
+            vi.setSystemTime(NOW);
+            givenMember();
+            vi.mocked(prisma.loginOtp.create).mockRejectedValue(alreadyHasCodeError());
+            vi.mocked(prisma.loginOtp.updateMany).mockResolvedValue({ count: 1 });
+
+            const code = await issueLoginOtp("user@example.com");
+
+            expect(prisma.loginOtp.updateMany).toHaveBeenCalledWith({
+                where: {
+                    user_id: "user-1",
+                    // A code issued exactly one cooldown ago expires this long from now
+                    expires_at: {
+                        lte: secondsFromNow(
+                            LOGIN_OTP_TTL_MINUTES * 60 - LOGIN_OTP_REISSUE_COOLDOWN_SECONDS,
+                        ),
+                    },
+                },
+                data: {
+                    code_hash: hashLoginOtp(code!),
+                    failed_attempts: 0,
+                    expires_at: secondsFromNow(LOGIN_OTP_TTL_MINUTES * 60),
+                },
+            });
+        });
+
+        it("throws LoginOtpCooldownError when the current code was issued within the cooldown", async () => {
+            givenMember();
+            vi.mocked(prisma.loginOtp.create).mockRejectedValue(alreadyHasCodeError());
+            vi.mocked(prisma.loginOtp.updateMany).mockResolvedValue({ count: 0 });
+
+            await expect(issueLoginOtp("user@example.com")).rejects.toBeInstanceOf(
+                LoginOtpCooldownError,
             );
+        });
+
+        it("rethrows other database errors without trying to replace a code", async () => {
+            givenMember();
+            const dbError = new Error("Database down");
+            vi.mocked(prisma.loginOtp.create).mockRejectedValue(dbError);
+
+            await expect(issueLoginOtp("user@example.com")).rejects.toBe(dbError);
+            expect(prisma.loginOtp.updateMany).not.toHaveBeenCalled();
         });
     });
 
-    describe("cancelLoginOtps", () => {
-        it("marks all of the user's unused codes as consumed", async () => {
-            await cancelLoginOtps("user-1", NOW);
+    describe("deleteLoginOtp", () => {
+        it("deletes the user's code", async () => {
+            await deleteLoginOtp("user-1");
 
-            expect(prisma.loginOtp.updateMany).toHaveBeenCalledWith({
-                where: { user_id: "user-1", consumed_at: null },
-                data: { consumed_at: NOW },
+            expect(prisma.loginOtp.deleteMany).toHaveBeenCalledWith({
+                where: { user_id: "user-1" },
             });
         });
     });
 
     describe("redeemLoginOtp", () => {
         const CODE = "ABCD-EFGH";
+        // Hashed per test: AUTH_SECRET is only set once the test setup has run
+        const codeHash = () => hashLoginOtp(CODE);
         const signedInUser = {
             id: "user-1",
             email: "user@example.com",
@@ -177,92 +185,85 @@ describe("login-otp-helpers", () => {
             vi
                 .mocked(prisma.user.findUnique)
                 .mockResolvedValue({ ...signedInUser, blacklist_entry } as any);
-        const givenActiveCode = () =>
+        const givenCode = () =>
             vi
-                .mocked(prisma.loginOtp.findFirst)
-                .mockResolvedValue({ id: "code-1", code_hash: hashLoginOtp(CODE) } as any);
-        // First updateMany uses up an attempt, the second claims the code
-        const givenUpdates = (attemptCount: number, claimCount = 1) =>
-            vi
-                .mocked(prisma.loginOtp.updateMany)
-                .mockResolvedValueOnce({ count: attemptCount })
-                .mockResolvedValueOnce({ count: claimCount });
+                .mocked(prisma.loginOtp.findUnique)
+                .mockResolvedValue({ code_hash: codeHash() } as any);
+        const givenAttempt = (count: number) =>
+            vi.mocked(prisma.loginOtp.updateMany).mockResolvedValue({ count });
+        const givenClaim = (count: number) =>
+            vi.mocked(prisma.loginOtp.deleteMany).mockResolvedValue({ count });
 
         it("returns null for an unknown email without looking up codes", async () => {
             vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
 
             await expect(redeemLoginOtp("nobody@example.com", CODE)).resolves.toBeNull();
-            expect(prisma.loginOtp.findFirst).not.toHaveBeenCalled();
+            expect(prisma.loginOtp.findUnique).not.toHaveBeenCalled();
         });
 
         it("returns null for a blacklisted user without looking up codes", async () => {
             givenUser({ expires_at: null });
 
             await expect(redeemLoginOtp("user@example.com", CODE)).resolves.toBeNull();
-            expect(prisma.loginOtp.findFirst).not.toHaveBeenCalled();
+            expect(prisma.loginOtp.findUnique).not.toHaveBeenCalled();
         });
 
-        it("returns null when the user has no active code", async () => {
-            vi.useFakeTimers();
-            vi.setSystemTime(NOW);
+        it("returns null when the user has no code", async () => {
             givenUser();
-            vi.mocked(prisma.loginOtp.findFirst).mockResolvedValue(null);
+            vi.mocked(prisma.loginOtp.findUnique).mockResolvedValue(null);
 
             await expect(redeemLoginOtp("user@example.com", CODE)).resolves.toBeNull();
-            expect(prisma.loginOtp.findFirst).toHaveBeenCalledWith({
-                where: { user_id: "user-1", consumed_at: null, expires_at: { gt: NOW } },
-                orderBy: { created_at: "desc" },
-                select: { id: true, code_hash: true },
+            expect(prisma.loginOtp.findUnique).toHaveBeenCalledWith({
+                where: { user_id: "user-1" },
+                select: { code_hash: true },
             });
             expect(prisma.loginOtp.updateMany).not.toHaveBeenCalled();
         });
 
-        it("uses up an attempt before comparing, and rejects a wrong code", async () => {
+        it("uses up an attempt on that exact code before comparing, and rejects a wrong code", async () => {
             vi.useFakeTimers();
             vi.setSystemTime(NOW);
             givenUser();
-            givenActiveCode();
-            givenUpdates(1);
+            givenCode();
+            givenAttempt(1);
 
             await expect(redeemLoginOtp("user@example.com", "ABCD-EFGJ")).resolves.toBeNull();
 
-            expect(prisma.loginOtp.updateMany).toHaveBeenCalledTimes(1);
             expect(prisma.loginOtp.updateMany).toHaveBeenCalledWith({
                 where: {
-                    id: "code-1",
-                    consumed_at: null,
+                    user_id: "user-1",
+                    code_hash: codeHash(),
                     expires_at: { gt: NOW },
                     failed_attempts: { lt: LOGIN_OTP_MAX_ATTEMPTS },
                 },
                 data: { failed_attempts: { increment: 1 } },
             });
+            expect(prisma.loginOtp.deleteMany).not.toHaveBeenCalled();
             expect(prisma.verificationToken.deleteMany).not.toHaveBeenCalled();
         });
 
-        it("rejects even the right code once the attempts are used up", async () => {
+        it("rejects even the right code once it's out of attempts or expired, and keeps it", async () => {
             givenUser();
-            givenActiveCode();
-            givenUpdates(0);
+            givenCode();
+            givenAttempt(0);
 
             await expect(redeemLoginOtp("user@example.com", CODE)).resolves.toBeNull();
 
-            // No claim attempted
-            expect(prisma.loginOtp.updateMany).toHaveBeenCalledTimes(1);
+            // Kept until it expires, so it still holds back a new sign-in email for the cooldown
+            expect(prisma.loginOtp.deleteMany).not.toHaveBeenCalled();
             expect(prisma.verificationToken.deleteMany).not.toHaveBeenCalled();
         });
 
-        it("claims the code, removes the email's magic link and returns the user", async () => {
-            vi.useFakeTimers();
-            vi.setSystemTime(NOW);
+        it("deletes the code, removes the email's magic link and returns the user", async () => {
             givenUser();
-            givenActiveCode();
-            givenUpdates(1, 1);
+            givenCode();
+            givenAttempt(1);
+            givenClaim(1);
 
             await expect(redeemLoginOtp("user@example.com", CODE)).resolves.toEqual(signedInUser);
 
-            expect(prisma.loginOtp.updateMany).toHaveBeenNthCalledWith(2, {
-                where: { id: "code-1", consumed_at: null },
-                data: { consumed_at: NOW },
+            expect(prisma.loginOtp.deleteMany).toHaveBeenCalledWith({
+                where: { user_id: "user-1", code_hash: codeHash() },
             });
             expect(prisma.verificationToken.deleteMany).toHaveBeenCalledWith({
                 where: { identifier: "user@example.com" },
@@ -271,8 +272,9 @@ describe("login-otp-helpers", () => {
 
         it("returns null when a concurrent sign-in claimed the code first", async () => {
             givenUser();
-            givenActiveCode();
-            givenUpdates(1, 0);
+            givenCode();
+            givenAttempt(1);
+            givenClaim(0);
 
             await expect(redeemLoginOtp("user@example.com", CODE)).resolves.toBeNull();
             expect(prisma.verificationToken.deleteMany).not.toHaveBeenCalled();
