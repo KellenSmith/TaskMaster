@@ -11,6 +11,7 @@ type NextAuthOptions = {
         sendVerificationRequest: (args: { identifier: string; url: string }) => Promise<void>;
     }>;
     callbacks: {
+        signIn: (params: { user: Partial<User> }) => Promise<boolean>;
         jwt: (params: { token: JWT; user?: User | null }) => Promise<JWT>;
         session: (params: { session: Session; token: JWT }) => Promise<Session>;
     };
@@ -143,6 +144,68 @@ describe("auth.ts", () => {
 
         expect(errorSpy).toHaveBeenCalled();
         errorSpy.mockRestore();
+    });
+
+    describe("signIn callback", () => {
+        const signInAs = async (email: string | null | undefined) => {
+            process.env.EMAIL = "test@example.com";
+            const options = await loadAuthModule();
+            return options.callbacks.signIn({ user: { id: "any-id", email } as Partial<User> });
+        };
+
+        it("allows an existing member who is not blacklisted", async () => {
+            vi.mocked(prisma.user.findUnique).mockResolvedValue({ blacklist_entry: null } as any);
+
+            await expect(signInAs("member@example.com")).resolves.toBe(true);
+            expect(prisma.user.findUnique).toHaveBeenCalledWith({
+                where: { email: "member@example.com" },
+                select: { blacklist_entry: true },
+            });
+        });
+
+        it("rejects an address with no user, so the adapter cannot create one", async () => {
+            vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+
+            await expect(signInAs("stranger@example.com")).resolves.toBe(false);
+        });
+
+        it("rejects a member with an open-ended blacklist entry", async () => {
+            vi.mocked(prisma.user.findUnique).mockResolvedValue({
+                blacklist_entry: { reason: "test", expires_at: null },
+            } as any);
+
+            await expect(signInAs("blacklisted@example.com")).resolves.toBe(false);
+        });
+
+        it("rejects a member whose blacklist entry has not expired yet", async () => {
+            vi.mocked(prisma.user.findUnique).mockResolvedValue({
+                blacklist_entry: { reason: "test", expires_at: dayjs.utc().add(1, "day").toDate() },
+            } as any);
+
+            await expect(signInAs("blacklisted@example.com")).resolves.toBe(false);
+        });
+
+        it("allows a member whose blacklist entry has expired", async () => {
+            vi.mocked(prisma.user.findUnique).mockResolvedValue({
+                blacklist_entry: {
+                    reason: "test",
+                    expires_at: dayjs.utc().subtract(1, "day").toDate(),
+                },
+            } as any);
+
+            await expect(signInAs("formerly-blacklisted@example.com")).resolves.toBe(true);
+        });
+
+        it("rejects a user without an email without querying the database", async () => {
+            await expect(signInAs(undefined)).resolves.toBe(false);
+            expect(prisma.user.findUnique).not.toHaveBeenCalled();
+        });
+
+        it("propagates lookup failures so Auth.js denies access", async () => {
+            vi.mocked(prisma.user.findUnique).mockRejectedValue(new Error("db down"));
+
+            await expect(signInAs("member@example.com")).rejects.toThrowError("db down");
+        });
     });
 
     it("jwt callback adds user fields to the token", async () => {

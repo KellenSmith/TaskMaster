@@ -9,6 +9,7 @@ import { createElement } from "react";
 import SignInEmailTemplate from "../mail-service/mail-templates/SignInEmailTemplate";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
 import { issueSignInCode } from "../sign-in-code-helpers";
+import { isMemberBlacklisted } from "../utils";
 
 const EMAIL_FROM = process.env.EMAIL;
 if (!EMAIL_FROM) {
@@ -56,6 +57,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     ],
     session: { strategy: "jwt" },
     callbacks: {
+        // Only existing, non-blacklisted members may sign in. The `login` and
+        // `submitMemberApplication` actions check this too, but Auth.js's own
+        // POST /api/auth/signin/email can be called directly with a CSRF token from
+        // /api/auth/csrf. Without this check it would mail a link to any address, and the
+        // adapter would create a brand-new user when the link is opened, skipping the
+        // application flow and the blacklist. Auth.js runs this both before sending the link
+        // and when it is redeemed, so a member blacklisted in between is also refused.
+        // The apply flow creates the user before calling signIn("email"), so it passes.
+        // Rejections (including a failed lookup) redirect to the error page with ?error=AccessDenied.
+        async signIn({ user }) {
+            if (!user.email) return false;
+            const existingUser = await prisma.user.findUnique({
+                where: { email: user.email },
+                select: { blacklist_entry: true },
+            });
+            return !!existingUser && !isMemberBlacklisted(existingUser);
+        },
         async jwt({ token, user }: { token: JWT; user?: User | null }) {
             // Hydrate token once at login. For subsequent requests, keep token as-is
             // to avoid repeated database reads.
