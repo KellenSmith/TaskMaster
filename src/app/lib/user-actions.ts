@@ -19,7 +19,7 @@ import { getMembershipProduct } from "./user-membership-helpers";
 import { createElement } from "react";
 import MembershipApplicationTemplate from "./mail-service/mail-templates/MembershipApplicationTemplate";
 import MailTemplate from "./mail-service/mail-templates/MailTemplate";
-import { isUserAuthorized } from "./auth/auth-utils";
+import { getPostLoginRoute } from "./auth/auth-utils";
 import { UserRole, UserStatus } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/client";
 import LanguageTranslations from "./LanguageTranslations";
@@ -289,17 +289,10 @@ export const login = async (formData: FormData): Promise<string | undefined> => 
             const language = await getUserLanguage();
             return LanguageTranslations.tooManySignInEmails[language];
         }
-        let redirectTo: string;
-        if (isUserAuthorized(existingUser, GlobalConstants.DASHBOARD))
-            redirectTo = getRelativeUrl([GlobalConstants.DASHBOARD]);
-        else if (isUserAuthorized(existingUser, GlobalConstants.PROFILE))
-            redirectTo = getRelativeUrl([GlobalConstants.PROFILE]);
-        else redirectTo = getRelativeUrl([GlobalConstants.HOME]);
-
         await signIn("email", {
             email: existingUser.email,
             callback: getRelativeUrl([GlobalConstants.LOGIN]),
-            redirectTo: redirectTo,
+            redirectTo: getRelativeUrl([getPostLoginRoute(existingUser)]),
             redirect: false,
         });
     } catch (error) {

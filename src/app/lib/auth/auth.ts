@@ -124,5 +124,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             return session;
         },
     },
-    // TODO: Configure branded page for invalid sign in link
+    pages: {
+        // Failed sign-ins land on our login page (/login?error=<type>) instead of Auth.js's
+        // default error page, so the member can request a new email there. Used links are
+        // more common now, since redeeming the code from the same email cancels its link.
+        error: `/${GlobalConstants.LOGIN}`,
+    },
 });

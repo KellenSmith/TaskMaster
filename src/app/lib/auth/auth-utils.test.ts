@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import GlobalConstants from "../../GlobalConstants";
 import testdata from "../../../test/testdata";
-import { isUserAuthorized, userHasRolePrivileges } from "./auth-utils";
+import { getPostLoginRoute, isUserAuthorized, userHasRolePrivileges } from "./auth-utils";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
 
 const makeUser = (overrides: Partial<typeof testdata.user> = {}): typeof testdata.user => ({
@@ -126,5 +126,31 @@ describe("isUserAuthorized", () => {
     it("denies when route configuration is missing for a path", () => {
         const user = makeUser();
         expect(isUserAuthorized(user, "missing")).toBe(false);
+    });
+});
+
+describe("getPostLoginRoute", () => {
+    it("sends validated members with a membership to the dashboard", () => {
+        expect(getPostLoginRoute(makeUser({ status: UserStatus.validated }))).toBe(
+            GlobalConstants.DASHBOARD,
+        );
+    });
+
+    it("sends pending members to their profile", () => {
+        expect(getPostLoginRoute(makeUser({ status: UserStatus.pending }))).toBe(
+            GlobalConstants.PROFILE,
+        );
+    });
+
+    it("sends validated members without a membership to their profile", () => {
+        expect(
+            getPostLoginRoute(makeUser({ status: UserStatus.validated, user_membership: null })),
+        ).toBe(GlobalConstants.PROFILE);
+    });
+
+    it("falls back to the home page for a user without a status", () => {
+        expect(getPostLoginRoute(makeUser({ status: undefined as unknown as UserStatus }))).toBe(
+            GlobalConstants.HOME,
+        );
     });
 });
