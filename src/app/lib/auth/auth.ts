@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import type { Session, User } from "next-auth";
 import type { JWT } from "@auth/core/jwt";
+import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "../../../prisma/prisma-client";
 import { sendMail } from "../mail-service/mail-service";
@@ -8,8 +9,10 @@ import "./auth-types";
 import { createElement } from "react";
 import SignInEmailTemplate from "../mail-service/mail-templates/SignInEmailTemplate";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
-import { issueSignInCode } from "../sign-in-code-helpers";
+import { cancelSignInCodes, issueSignInCode, redeemSignInCode } from "../sign-in-code-helpers";
 import { isMemberBlacklisted } from "../utils";
+import { SignInWithCodeSchema } from "../zod-schemas";
+import GlobalConstants from "../../GlobalConstants";
 
 const EMAIL_FROM = process.env.EMAIL;
 if (!EMAIL_FROM) {
@@ -54,7 +57,30 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 }
             },
         },
+        // Sign in on the device that requested the email, by typing the code from it
+        Credentials({
+            id: GlobalConstants.EMAIL_CODE,
+            name: "Email code",
+            credentials: {
+                email: { label: "Email", type: "email" },
+                code: { label: "Code", type: "text" },
+            },
+            authorize: async (credentials) => {
+                // Revalidate input with zod schema - don't trust the client
+                const parsed = SignInWithCodeSchema.safeParse(credentials);
+                if (!parsed.success) return null;
+                // Returns the user including `email`, which the signIn callback requires
+                return redeemSignInCode(parsed.data.email, parsed.data.code);
+            },
+        }),
     ],
+    events: {
+        // One email, one sign-in: using the magic link cancels the code from the same email.
+        // (Redeeming the code removes the magic link, see redeemSignInCode.)
+        async signIn({ user, account }) {
+            if (account?.provider === "email" && user.id) await cancelSignInCodes(user.id);
+        },
+    },
     session: { strategy: "jwt" },
     callbacks: {
         // Only existing, non-blacklisted members may sign in. The `login` and

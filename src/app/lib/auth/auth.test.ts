@@ -9,7 +9,22 @@ type NextAuthOptions = {
     session: { strategy: string };
     providers: Array<{
         sendVerificationRequest: (args: { identifier: string; url: string }) => Promise<void>;
+        // The Credentials() factory keeps the user-supplied config under `options`. Auth.js
+        // only merges it into the provider at request time, which never runs here since
+        // `next-auth` itself is mocked.
+        options?: {
+            id: string;
+            authorize: (
+                credentials: Partial<Record<"email" | "code", unknown>>,
+            ) => Promise<unknown>;
+        };
     }>;
+    events: {
+        signIn: (params: {
+            user: Partial<User>;
+            account?: { provider: string } | null;
+        }) => Promise<void>;
+    };
     callbacks: {
         signIn: (params: { user: Partial<User> }) => Promise<boolean>;
         jwt: (params: { token: JWT; user?: User | null }) => Promise<JWT>;
@@ -45,8 +60,12 @@ vi.mock("../mail-service/mail-service", () => ({
 }));
 
 const issueSignInCodeMock = vi.hoisted(() => vi.fn());
+const redeemSignInCodeMock = vi.hoisted(() => vi.fn());
+const cancelSignInCodesMock = vi.hoisted(() => vi.fn());
 vi.mock("../sign-in-code-helpers", () => ({
     issueSignInCode: issueSignInCodeMock,
+    redeemSignInCode: redeemSignInCodeMock,
+    cancelSignInCodes: cancelSignInCodesMock,
 }));
 
 describe("auth.ts", () => {
@@ -205,6 +224,99 @@ describe("auth.ts", () => {
             vi.mocked(prisma.user.findUnique).mockRejectedValue(new Error("db down"));
 
             await expect(signInAs("member@example.com")).rejects.toThrowError("db down");
+        });
+    });
+
+    describe("email-code credentials provider", () => {
+        const redeemedUser = {
+            id: "user-1",
+            email: "member@example.com",
+            status: UserStatus.validated,
+            role: UserRole.member,
+            user_membership: null,
+        };
+
+        const loadAuthorize = async () => {
+            process.env.EMAIL = "test@example.com";
+            const options = await loadAuthModule();
+            const provider = options.providers.find((p) => p.options?.id === "email-code");
+            if (!provider?.options) throw new Error("email-code provider not configured");
+            return { options, authorize: provider.options.authorize };
+        };
+
+        it.each([
+            ["no credentials", {}],
+            ["an invalid email", { email: "not-an-email", code: "ABCD-EFGH" }],
+            ["a code that is too short", { email: "member@example.com", code: "ABCD-EFG" }],
+            [
+                "a code with characters outside the alphabet",
+                { email: "member@example.com", code: "ABCD-EFG1" },
+            ],
+            ["a non-string code", { email: "member@example.com", code: 12345678 }],
+        ])("returns null without checking any code for %s", async (_, credentials) => {
+            const { authorize } = await loadAuthorize();
+
+            await expect(authorize(credentials)).resolves.toBeNull();
+            expect(redeemSignInCodeMock).not.toHaveBeenCalled();
+        });
+
+        it("normalises the email and code before redeeming", async () => {
+            redeemSignInCodeMock.mockResolvedValue(redeemedUser);
+            const { authorize } = await loadAuthorize();
+
+            await authorize({ email: "Member@Example.com", code: " abcd efgh " });
+
+            expect(redeemSignInCodeMock).toHaveBeenCalledWith("member@example.com", "ABCD-EFGH");
+        });
+
+        it("returns the redeemed user, or null when the code is rejected", async () => {
+            const { authorize } = await loadAuthorize();
+
+            redeemSignInCodeMock.mockResolvedValueOnce(redeemedUser);
+            await expect(
+                authorize({ email: "member@example.com", code: "ABCD-EFGH" }),
+            ).resolves.toEqual(redeemedUser);
+
+            redeemSignInCodeMock.mockResolvedValueOnce(null);
+            await expect(
+                authorize({ email: "member@example.com", code: "ABCD-EFGH" }),
+            ).resolves.toBeNull();
+        });
+
+        it("returns a user that passes the signIn callback", async () => {
+            redeemSignInCodeMock.mockResolvedValue(redeemedUser);
+            vi.mocked(prisma.user.findUnique).mockResolvedValue({ blacklist_entry: null } as any);
+            const { options, authorize } = await loadAuthorize();
+
+            const user = (await authorize({
+                email: "member@example.com",
+                code: "ABCD-EFGH",
+            })) as Partial<User>;
+
+            await expect(options.callbacks.signIn({ user })).resolves.toBe(true);
+        });
+    });
+
+    describe("signIn event", () => {
+        it("cancels outstanding codes when the magic link is used", async () => {
+            process.env.EMAIL = "test@example.com";
+            const options = await loadAuthModule();
+
+            await options.events.signIn({ user: { id: "user-1" }, account: { provider: "email" } });
+
+            expect(cancelSignInCodesMock).toHaveBeenCalledWith("user-1");
+        });
+
+        it("leaves codes alone for code sign-ins, which use up the code themselves", async () => {
+            process.env.EMAIL = "test@example.com";
+            const options = await loadAuthModule();
+
+            await options.events.signIn({
+                user: { id: "user-1" },
+                account: { provider: "email-code" },
+            });
+
+            expect(cancelSignInCodesMock).not.toHaveBeenCalled();
         });
     });
 
