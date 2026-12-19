@@ -321,11 +321,16 @@ export const LoginSchema = z.object({
     email: z.email().toLowerCase(),
 });
 
-export const DevicePairingUserCodeSchema = z.object({
-    user_code: z
+// Accepts the code however it was typed (any case, with or without the dash or spaces) and
+// outputs the canonical "XXXX-XXXX" form that sign-in codes are hashed in.
+export const SignInWithCodeSchema = z.object({
+    email: z.email().toLowerCase(),
+    code: z
         .string()
-        .toUpperCase()
-        .regex(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/, "Invalid code"),
+        .max(32)
+        .transform((value) => value.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+        .pipe(z.string().regex(/^[A-Z2-9]{8}$/, "Invalid code"))
+        .transform((value) => `${value.slice(0, 4)}-${value.slice(4)}`),
 });
 
 export const UpdateTextContentSchema = z.object({ text: z.string() });

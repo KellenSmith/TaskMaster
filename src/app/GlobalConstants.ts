@@ -10,6 +10,8 @@ const GlobalConstants = {
     HOME: "",
     DASHBOARD: "dashboard",
     LOGIN: "login",
+    // Auth.js provider id for signing in with the code from the sign-in email
+    EMAIL_CODE: "email-code",
     PROFILE: "profile",
     RECEIPT: "receipt",
     MEMBERS: "members",

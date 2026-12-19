@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { prisma } from "../../prisma/prisma-client";
+import { UserRole, UserStatus } from "../../prisma/generated/enums";
 import {
+    cancelSignInCodes,
     generateSignInCode,
     hashSignInCode,
     isSignInEmailRateLimited,
     issueSignInCode,
+    redeemSignInCode,
+    SIGN_IN_CODE_MAX_ATTEMPTS,
     SIGN_IN_CODE_TTL_MINUTES,
     SIGN_IN_EMAIL_RATE_LIMIT_MAX,
     SIGN_IN_EMAIL_RATE_LIMIT_WINDOW_MINUTES,
@@ -145,6 +149,133 @@ describe("sign-in-code-helpers", () => {
             expect(
                 vi.mocked(prisma.signInCode.updateMany).mock.invocationCallOrder[0],
             ).toBeLessThan(vi.mocked(prisma.signInCode.create).mock.invocationCallOrder[0]);
+        });
+    });
+
+    describe("cancelSignInCodes", () => {
+        it("marks all of the user's unused codes as consumed", async () => {
+            await cancelSignInCodes("user-1", NOW);
+
+            expect(prisma.signInCode.updateMany).toHaveBeenCalledWith({
+                where: { user_id: "user-1", consumed_at: null },
+                data: { consumed_at: NOW },
+            });
+        });
+    });
+
+    describe("redeemSignInCode", () => {
+        const CODE = "ABCD-EFGH";
+        const signedInUser = {
+            id: "user-1",
+            email: "user@example.com",
+            status: UserStatus.validated,
+            role: UserRole.member,
+            user_membership: null,
+        };
+
+        const givenUser = (blacklist_entry: unknown = null) =>
+            vi
+                .mocked(prisma.user.findUnique)
+                .mockResolvedValue({ ...signedInUser, blacklist_entry } as any);
+        const givenActiveCode = () =>
+            vi
+                .mocked(prisma.signInCode.findFirst)
+                .mockResolvedValue({ id: "code-1", code_hash: hashSignInCode(CODE) } as any);
+        // First updateMany uses up an attempt, the second claims the code
+        const givenUpdates = (attemptCount: number, claimCount = 1) =>
+            vi
+                .mocked(prisma.signInCode.updateMany)
+                .mockResolvedValueOnce({ count: attemptCount })
+                .mockResolvedValueOnce({ count: claimCount });
+
+        it("returns null for an unknown email without looking up codes", async () => {
+            vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+
+            await expect(redeemSignInCode("nobody@example.com", CODE)).resolves.toBeNull();
+            expect(prisma.signInCode.findFirst).not.toHaveBeenCalled();
+        });
+
+        it("returns null for a blacklisted user without looking up codes", async () => {
+            givenUser({ expires_at: null });
+
+            await expect(redeemSignInCode("user@example.com", CODE)).resolves.toBeNull();
+            expect(prisma.signInCode.findFirst).not.toHaveBeenCalled();
+        });
+
+        it("returns null when the user has no active code", async () => {
+            vi.useFakeTimers();
+            vi.setSystemTime(NOW);
+            givenUser();
+            vi.mocked(prisma.signInCode.findFirst).mockResolvedValue(null);
+
+            await expect(redeemSignInCode("user@example.com", CODE)).resolves.toBeNull();
+            expect(prisma.signInCode.findFirst).toHaveBeenCalledWith({
+                where: { user_id: "user-1", consumed_at: null, expires_at: { gt: NOW } },
+                orderBy: { created_at: "desc" },
+                select: { id: true, code_hash: true },
+            });
+            expect(prisma.signInCode.updateMany).not.toHaveBeenCalled();
+        });
+
+        it("uses up an attempt before comparing, and rejects a wrong code", async () => {
+            vi.useFakeTimers();
+            vi.setSystemTime(NOW);
+            givenUser();
+            givenActiveCode();
+            givenUpdates(1);
+
+            await expect(redeemSignInCode("user@example.com", "ABCD-EFGJ")).resolves.toBeNull();
+
+            expect(prisma.signInCode.updateMany).toHaveBeenCalledTimes(1);
+            expect(prisma.signInCode.updateMany).toHaveBeenCalledWith({
+                where: {
+                    id: "code-1",
+                    consumed_at: null,
+                    expires_at: { gt: NOW },
+                    failed_attempts: { lt: SIGN_IN_CODE_MAX_ATTEMPTS },
+                },
+                data: { failed_attempts: { increment: 1 } },
+            });
+            expect(prisma.verificationToken.deleteMany).not.toHaveBeenCalled();
+        });
+
+        it("rejects even the right code once the attempts are used up", async () => {
+            givenUser();
+            givenActiveCode();
+            givenUpdates(0);
+
+            await expect(redeemSignInCode("user@example.com", CODE)).resolves.toBeNull();
+
+            // No claim attempted
+            expect(prisma.signInCode.updateMany).toHaveBeenCalledTimes(1);
+            expect(prisma.verificationToken.deleteMany).not.toHaveBeenCalled();
+        });
+
+        it("claims the code, removes the email's magic link and returns the user", async () => {
+            vi.useFakeTimers();
+            vi.setSystemTime(NOW);
+            givenUser();
+            givenActiveCode();
+            givenUpdates(1, 1);
+
+            await expect(redeemSignInCode("user@example.com", CODE)).resolves.toEqual(signedInUser);
+
+            expect(prisma.signInCode.updateMany).toHaveBeenNthCalledWith(2, {
+                where: { id: "code-1", consumed_at: null },
+                data: { consumed_at: NOW },
+            });
+            expect(prisma.verificationToken.deleteMany).toHaveBeenCalledWith({
+                where: { identifier: "user@example.com" },
+            });
+        });
+
+        it("returns null when a concurrent sign-in claimed the code first", async () => {
+            givenUser();
+            givenActiveCode();
+            givenUpdates(1, 0);
+
+            await expect(redeemSignInCode("user@example.com", CODE)).resolves.toBeNull();
+            expect(prisma.verificationToken.deleteMany).not.toHaveBeenCalled();
         });
     });
 });
