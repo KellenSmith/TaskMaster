@@ -2,14 +2,16 @@ import crypto from "crypto";
 import { prisma, TransactionClient } from "../../prisma/prisma-client";
 import { Prisma } from "../../prisma/generated/client";
 import { isMemberBlacklisted } from "./utils";
+import {
+    formatSignInCode,
+    SIGN_IN_CODE_ALPHABET,
+    SIGN_IN_CODE_LENGTH,
+} from "./sign-in-code-format";
 
 // NOTE: This module must never become a "use server" file. issueSignInCode returns the
 // plaintext code, so exposing it as a server action would let anyone request a code
 // for any account and read it straight from the response. Likewise, redeemSignInCode must
 // only be reachable through the Auth.js credentials provider, which issues the session.
-
-// Crockford-style alphabet without ambiguous characters (0/O, 1/I/L)
-const SIGN_IN_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export const SIGN_IN_CODE_TTL_MINUTES = 15;
 
@@ -33,10 +35,10 @@ export const generateSignInCode = (): string => {
     // crypto.randomInt is uniform over the alphabet, unlike `randomByte % alphabet.length`,
     // which skews towards the first characters.
     const randomChars = Array.from(
-        { length: 8 },
+        { length: SIGN_IN_CODE_LENGTH },
         () => SIGN_IN_CODE_ALPHABET[crypto.randomInt(SIGN_IN_CODE_ALPHABET.length)],
     );
-    return `${randomChars.slice(0, 4).join("")}-${randomChars.slice(4).join("")}`;
+    return formatSignInCode(randomChars.join(""));
 };
 
 /**
