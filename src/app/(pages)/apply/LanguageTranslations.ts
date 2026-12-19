@@ -11,9 +11,9 @@ const LanguageTranslations = {
     },
     applicationSubmittedBody: {
         [Language.english]: (email: string) =>
-            `We have sent a login link to ${email}. Use it to sign in and follow your application on your profile.`,
+            `We have sent a sign-in link and a code to ${email}. Open the link on any device, or enter the code below to sign in here and follow your application on your profile.`,
         [Language.swedish]: (email: string) =>
-            `Vi har skickat en inloggningslänk till ${email}. Använd den för att logga in och följa din ansökan på din profil.`,
+            `Vi har skickat en inloggningslänk och en kod till ${email}. Öppna länken på valfri enhet, eller ange koden nedan för att logga in här och följa din ansökan på din profil.`,
     },
     applicationReviewNote: {
         [Language.english]:

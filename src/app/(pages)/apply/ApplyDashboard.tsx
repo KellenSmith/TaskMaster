@@ -22,6 +22,7 @@ import { Prisma } from "../../../prisma/generated/browser";
 import TextContent from "../../ui/TextContent";
 import MembershipStepper from "../../ui/MembershipStepper";
 import ErrorBoundarySuspense from "../../ui/ErrorBoundarySuspense";
+import SignInCodeForm from "../login/SignInCodeForm";
 
 interface ApplyDashboardProps {
     /** Organization-authored "what happens next" text, edited in website edit mode. */
@@ -103,6 +104,9 @@ const ApplyDashboard = ({ textContentPromise }: ApplyDashboardProps) => {
                         {LanguageTranslations.applicationReviewNote[language]}
                     </Typography>
                 </Alert>
+                {/* Applying sent a sign-in email, so the applicant can sign in right here,
+                    e.g. when that email arrives on their phone instead of this device */}
+                <SignInCodeForm email={submittedEmail} />
             </Stack>
         );
 

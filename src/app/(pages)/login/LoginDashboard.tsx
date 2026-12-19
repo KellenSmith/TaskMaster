@@ -2,15 +2,14 @@
 import GlobalConstants from "../../GlobalConstants";
 import Form from "../../ui/form/Form";
 import { Alert, AlertTitle, Button, Stack, Typography } from "@mui/material";
-import { FC, FormEvent, useState, useTransition } from "react";
-import { signIn } from "next-auth/react";
-import { LoginSchema, SignInWithCodeSchema } from "../../lib/zod-schemas";
-import { browserRedirect, clientRedirect } from "../../lib/utils";
+import { FC, useState } from "react";
+import { LoginSchema } from "../../lib/zod-schemas";
+import { clientRedirect } from "../../lib/utils";
 import { useRouter } from "next/navigation";
 import { useUserContext } from "../../context/UserContext";
 import LanguageTranslations from "./LanguageTranslations";
 import { login } from "../../lib/user-actions";
-import SignInCodeInput from "./SignInCodeInput";
+import SignInCodeForm from "./SignInCodeForm";
 
 interface LoginDashboardProps {
     // Auth.js error type from /login?error=…, set when a sign-in link could not be used
@@ -24,9 +23,6 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
     const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
     // Prefills the email form when the member goes back to request a new email
     const [emailDefault, setEmailDefault] = useState<string | undefined>(undefined);
-    const [code, setCode] = useState("");
-    const [codeError, setCodeError] = useState<string | null>(null);
-    const [isVerifying, startVerifying] = useTransition();
 
     const loginAction = async (formData: FormData) => {
         let errorMsg: string | undefined;
@@ -42,44 +38,10 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
         throw new Error(errorMsg);
     };
 
-    const submitCode = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        if (submittedEmail === null) return;
-        setCodeError(null);
-
-        // The boxes only accept valid characters, so the only way to fail here is a gap
-        const parsed = SignInWithCodeSchema.safeParse({ email: submittedEmail, code });
-        if (!parsed.success) {
-            setCodeError(LanguageTranslations.codeIncomplete[language]);
-            return;
-        }
-
-        startVerifying(async () => {
-            try {
-                const result = await signIn(GlobalConstants.EMAIL_CODE, {
-                    email: parsed.data.email,
-                    code: parsed.data.code,
-                    redirect: false,
-                });
-                // Check `error`, not `ok`: Auth.js can report ok for a rejected credential
-                if (result && !result.error) {
-                    // A full page load, so the root layout picks up the new session. The
-                    // login page then sends the member on to their landing page.
-                    browserRedirect([GlobalConstants.LOGIN]);
-                    return;
-                }
-            } catch {
-                // Network failure: fall through to the same message
-            }
-            setCodeError(LanguageTranslations.codeRejected[language]);
-        });
-    };
-
+    // Leaving the code step unmounts the code form, which clears its code and error
     const backToEmailStep = () => {
         setEmailDefault(submittedEmail ?? undefined);
         setSubmittedEmail(null);
-        setCode("");
-        setCodeError(null);
     };
 
     if (submittedEmail !== null)
@@ -92,20 +54,7 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
                         {LanguageTranslations.codeSentBody[language](submittedEmail)}
                     </Typography>
                 </Alert>
-                <form onSubmit={submitCode} noValidate>
-                    <Stack spacing={2}>
-                        <SignInCodeInput
-                            label={LanguageTranslations.enterCode[language]}
-                            characterLabel={LanguageTranslations.codeCharacterLabel[language]}
-                            helperText={codeError ?? LanguageTranslations.codeHelp[language]}
-                            error={codeError !== null}
-                            onChange={setCode}
-                        />
-                        <Button type="submit" variant="contained" loading={isVerifying}>
-                            {LanguageTranslations.signInWithCode[language]}
-                        </Button>
-                    </Stack>
-                </form>
+                <SignInCodeForm email={submittedEmail} />
                 {/* Back to the email form, prefilled, to resend or fix a typo in the address.
                     A new email replaces the code from the previous one. */}
                 <Button onClick={backToEmailStep}>

@@ -1,17 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, prisma } from "./fixtures";
-import {
-    openMembershipApplication,
-    openSignInLink,
-    submitMembershipApplication,
-} from "./actions/auth/application";
+import { openMembershipApplication, submitMembershipApplication } from "./actions/auth/application";
+import { submitSignInCode } from "./actions/auth/login";
 import {
     logOut,
     verifyPendingMemberNavigation,
     verifyPendingMemberProfile,
 } from "./actions/profile/membership";
 import { assignMembership, createMember, createMembership } from "./support/db/seed";
-import { getSignInLink, readCapturedMail, waitForMail } from "./support/mail/read-mail";
+import { getSignInCode, readCapturedMail, waitForMail } from "./support/mail/read-mail";
 
 test.use({ actionTimeout: 10_000 });
 
@@ -61,8 +58,10 @@ test("a second applicant becomes a pending member", async ({ page }) => {
             previousMessages,
         );
         expect(notification.recipients).toContain(orgEmail);
+        // Signs in with the code on the confirmation, without leaving the apply page.
+        // Signing in with the link after applying is covered by the first-user flow.
         const loginMail = await waitForMail(details.email);
-        await openSignInLink(page, getSignInLink(loginMail));
+        await submitSignInCode(page, getSignInCode(loginMail));
         await verifyPendingMemberProfile(page);
         await verifyPendingMemberNavigation(page);
         await logOut(page);
