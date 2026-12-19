@@ -10,6 +10,12 @@ const GlobalConstants = {
     HOME: "",
     DASHBOARD: "dashboard",
     LOGIN: "login",
+    // Auth.js provider id for signing in with the code from the sign-in email
+    EMAIL_CODE: "email-code",
+    // Auth.js sends failed sign-ins to /login?error=<type> (pages.error in auth.ts)
+    AUTH_ERROR: "error",
+    // The error type for a magic link that was already used or has expired
+    AUTH_ERROR_VERIFICATION: "Verification",
     PROFILE: "profile",
     RECEIPT: "receipt",
     MEMBERS: "members",

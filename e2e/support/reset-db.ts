@@ -16,6 +16,7 @@ if (!process.env.E2E_MAIL_DIR) {
 
 const result = spawnSync("pnpm", ["exec", "prisma", "migrate", "reset", "--force"], {
     stdio: "inherit",
+    shell: process.platform === "win32", // pnpm is a .cmd shim on Windows
     env: { ...process.env, ACCELERATE_DATABASE_URL: "" },
 });
 if (result.error) throw result.error;

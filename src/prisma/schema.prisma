@@ -108,6 +108,7 @@ model User {
   user_membership        UserMembership?
   accounts               Account[]
   sessions               Session[]
+  sign_in_codes          SignInCode[]
   // Profile
   nickname               String             @unique @default(uuid())
   first_name             String?
@@ -365,6 +366,22 @@ model Session {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("sessions")
+}
+
+// One-time code included in the sign-in email, typed on the device that requested
+// the sign-in. Only the HMAC of the code is stored, never the code itself.
+model SignInCode {
+  id              String    @id @default(uuid())
+  user_id         String
+  user            User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  code_hash       String
+  failed_attempts Int       @default(0)
+  expires_at      DateTime
+  created_at      DateTime  @default(now())
+  consumed_at     DateTime?
+
+  @@index([user_id, created_at])
+  @@map("sign_in_codes")
 }
 
 enum Language {

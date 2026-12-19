@@ -10,6 +10,11 @@ import {
     UserRole,
 } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/client";
+import {
+    formatSignInCode,
+    SIGN_IN_CODE_ALPHABET,
+    SIGN_IN_CODE_LENGTH,
+} from "./sign-in-code-format";
 import { dateDisplayFormat } from "../context/LocalizationContext";
 
 dayjs.extend(customParseFormat);
@@ -319,6 +324,25 @@ export const MembershipApplicationSchema = UserCreateSchema.extend({
 
 export const LoginSchema = z.object({
     email: z.email().toLowerCase(),
+});
+
+// Accepts the code however it was typed (any case, with or without the dash or spaces) and
+// outputs the canonical "XXXX-XXXX" form that sign-in codes are hashed in.
+export const SignInWithCodeSchema = z.object({
+    email: z.email().toLowerCase(),
+    code: z
+        .string()
+        .max(32)
+        .transform((value) => value.toUpperCase().replace(/[\s-]/g, ""))
+        .pipe(
+            z
+                .string()
+                .regex(
+                    new RegExp(`^[${SIGN_IN_CODE_ALPHABET}]{${SIGN_IN_CODE_LENGTH}}$`),
+                    "Invalid code",
+                ),
+        )
+        .transform(formatSignInCode),
 });
 
 export const UpdateTextContentSchema = z.object({ text: z.string() });

@@ -78,6 +78,41 @@ describe("mail templates", () => {
         expect(element).toBeTruthy();
     });
 
+    it("renders the one-time code in SignInEmailTemplate when provided", () => {
+        const element = SignInEmailTemplate({
+            email: "user@example.com",
+            url: "https://example.com/signin",
+            code: "ABCD-EFGH",
+        });
+
+        expect(findNode(element, (node) => node === "ABCD-EFGH")).toBeTruthy();
+    });
+
+    it("omits the code section from SignInEmailTemplate when no code was issued", () => {
+        const element = SignInEmailTemplate({
+            email: "user@example.com",
+            url: "https://example.com/signin",
+            code: null,
+        });
+
+        expect(
+            findNode(
+                element,
+                (node) => typeof node === "string" && node.includes("Enter this code"),
+            ),
+        ).toBeUndefined();
+    });
+
+    it("no longer renders a QR code image in SignInEmailTemplate", () => {
+        const element = SignInEmailTemplate({
+            email: "user@example.com",
+            url: "https://example.com/signin",
+            code: "ABCD-EFGH",
+        });
+
+        expect(findNode(element, (node) => node?.type === Img)).toBeUndefined();
+    });
+
     it("renders logo image when organizationSettings.logo_url is present", async () => {
         getOrganizationSettingsMock.mockResolvedValueOnce({
             logo_url: "https://example.com/logo.png",
