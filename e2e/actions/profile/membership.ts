@@ -59,7 +59,13 @@ export async function verifyPendingMemberNavigation(page: Page) {
 
 export async function verifyValidatedMemberProfile(page: Page) {
     await expect(page).toHaveURL(/\/profile(?:\?.*)?$/);
-    await expect(page.getByText("Expired membership", { exact: true })).toBeVisible();
+    // Approved but never paid: the banner and the status card both prompt activation
+    await expect(
+        page.getByRole("alert").filter({
+            hasText: "You're approved. Activate your membership to get started.",
+        }),
+    ).toBeVisible();
+    await expect(page.getByText("Awaiting payment", { exact: true })).toBeVisible();
     await expect(page.getByText("Welcome! Activate your membership to get started")).toBeVisible();
 }
 
