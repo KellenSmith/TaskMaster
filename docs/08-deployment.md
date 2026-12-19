@@ -68,6 +68,7 @@ This script provisions a new customer project on Vercel and connects it to the T
 - All environment variables are provisioned for production, preview, and development as needed.
 - Storage and database resources are provisioned only if not already present.
 - Deployments are triggered for both preview (`dev` branch) and production (`master` branch) after setup.
+- Every push to a branch with an open PR into `dev` also deploys to Preview, so each customer's preview database is shared by `dev` and all open PRs. On Preview builds only, `scripts/migrate-on-build.mjs` resets that database if the branch's migrations can't be applied or the result doesn't match its `schema.prisma`. Never keep data you need in a preview database. Production builds only ever run `prisma migrate deploy`.
 
 ---
 
