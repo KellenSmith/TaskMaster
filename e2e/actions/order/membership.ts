@@ -1,16 +1,20 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
-const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export async function orderMembership(page: Page, membershipName: string) {
     await page.goto("/profile");
     // The banner and the status card both offer this button; use the banner's
-    await page
+    const activate = page
         .getByRole("alert")
-        .getByRole("button", { name: "Activate membership", exact: true })
-        .click();
+        .getByRole("button", { name: "Activate membership", exact: true });
+    return checkoutMembership(page, activate, membershipName);
+}
 
-    // One membership product goes straight to checkout; several open a tier picker first
+// Clicks an activate or renew button and goes through to checkout for the given membership.
+// One membership product goes straight to checkout; several open a tier picker first.
+export async function checkoutMembership(page: Page, button: Locator, membershipName: string) {
+    await button.click();
     const orderSummary = page.getByRole("heading", { name: "Order Summary" });
     const tierDialog = page.getByRole("dialog", { name: "Choose membership" });
     await expect(orderSummary.or(tierDialog)).toBeVisible();
@@ -20,7 +24,11 @@ export async function orderMembership(page: Page, membershipName: string) {
             .check();
         await tierDialog.getByRole("button", { name: "Confirm", exact: true }).click();
     }
+    return verifyMembershipCheckout(page, membershipName);
+}
 
+// On the order summary for a membership; returns the order ID
+export async function verifyMembershipCheckout(page: Page, membershipName: string) {
     await expect(page).toHaveURL(/\/order\?order_id=/);
     await expect(page.getByRole("heading", { name: "Order Summary" })).toBeVisible();
     await expect(
