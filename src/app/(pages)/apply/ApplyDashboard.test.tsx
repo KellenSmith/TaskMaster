@@ -9,8 +9,18 @@ import { MembershipApplicationSchema } from "../../lib/zod-schemas";
 import NotificationContextProvider from "../../context/NotificationContext";
 import { useUserContext } from "../../context/UserContext";
 import { useRouter } from "next/navigation";
+import { signIn } from "next-auth/react";
+import { browserRedirect } from "../../lib/utils";
 import ApplyDashboard from "./ApplyDashboard";
 import LanguageTranslations from "./LanguageTranslations";
+
+vi.mock("next-auth/react", () => ({
+    signIn: vi.fn(),
+}));
+vi.mock("../../lib/utils", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../lib/utils")>()),
+    browserRedirect: vi.fn(),
+}));
 
 vi.mock("../../context/UserContext", () => ({
     useUserContext: vi.fn(() => ({
@@ -119,6 +129,47 @@ describe("ApplyPage", () => {
         expect(
             screen.queryByRole("button", { name: /submit application/i }),
         ).not.toBeInTheDocument();
+    });
+
+    it("offers to sign in here with the code from the sign-in email", async () => {
+        renderApplyPage();
+        await fillOutForm(formData);
+        await userEvent.click(privacyCheckbox());
+        await userEvent.click(submitButton());
+
+        expect(
+            await screen.findByText(/we have sent a sign-in link and a code to/i),
+        ).toBeInTheDocument();
+        expect(screen.getByRole("group", { name: "Sign-in code" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /sign in with code/i })).toBeInTheDocument();
+    });
+
+    it("signs the applicant in with the code for the address they applied with", async () => {
+        vi.mocked(signIn).mockResolvedValue({
+            error: undefined,
+            code: undefined,
+            status: 200,
+            ok: true,
+            url: null,
+        });
+        renderApplyPage();
+        await fillOutForm(formData);
+        await userEvent.click(privacyCheckbox());
+        await userEvent.click(submitButton());
+        await screen.findByText(/application submitted/i);
+
+        await userEvent.click(
+            screen.getByRole("textbox", { name: "Sign-in code, character 1 of 8" }),
+        );
+        await userEvent.keyboard("abcdefgh");
+        await userEvent.click(screen.getByRole("button", { name: /sign in with code/i }));
+
+        expect(vi.mocked(signIn)).toHaveBeenCalledWith("email-code", {
+            email: formData.email,
+            code: "ABCD-EFGH",
+            redirect: false,
+        });
+        expect(vi.mocked(browserRedirect)).toHaveBeenCalledWith(["login"]);
     });
 
     it("renders a terms of membership checkbox when the organization has a URL configured", async () => {

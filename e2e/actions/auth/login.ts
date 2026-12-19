@@ -11,6 +11,12 @@ export async function requestLoginLink(page: Page, email: string) {
 // Types the code as a person would: into the first box, which moves along by itself
 export async function enterLoginOtp(page: Page, code: string) {
     await expect(page.getByText("Check your email", { exact: true })).toBeVisible();
+    await submitSignInCode(page, code);
+}
+
+// Wherever the code form is shown, e.g. the login page or the confirmation after applying.
+// Types the code as a person would: into the first box, which moves along by itself.
+export async function submitSignInCode(page: Page, code: string) {
     await page.getByRole("textbox", { name: "Sign-in code, character 1 of 8" }).click();
     await page.keyboard.type(code);
     await page.getByRole("button", { name: "Sign in with code", exact: true }).click();
