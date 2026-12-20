@@ -2,15 +2,14 @@
 import GlobalConstants from "../../GlobalConstants";
 import Form from "../../ui/form/Form";
 import { Alert, AlertTitle, Button, Stack, Typography } from "@mui/material";
-import { FC, FormEvent, useEffect, useState, useTransition } from "react";
-import { LoginSchema, LoginWithOtpSchema } from "../../lib/zod-schemas";
+import { FC, useEffect, useState } from "react";
+import { LoginSchema } from "../../lib/zod-schemas";
 import { clientRedirect } from "../../lib/utils";
-import { allowRedirectException } from "../../ui/utils";
 import { useRouter } from "next/navigation";
 import { useUserContext } from "../../context/UserContext";
 import LanguageTranslations from "./LanguageTranslations";
-import { login, loginWithOtp } from "../../lib/user-actions";
-import LoginOtpInput from "./LoginOtpInput";
+import { login } from "../../lib/user-actions";
+import LoginOtpForm from "./LoginOtpForm";
 import { LOGIN_OTP_TTL_MINUTES } from "../../lib/auth/login-otp-format";
 
 // Keeps the code step across a reload: per tab, and forgotten once the code has expired
@@ -42,9 +41,6 @@ const LoginDashboard: FC = () => {
     const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
     // Prefills the email form when the member goes back to request a new email
     const [emailDefault, setEmailDefault] = useState<string | undefined>(undefined);
-    const [code, setCode] = useState("");
-    const [codeError, setCodeError] = useState<string | null>(null);
-    const [isVerifying, startVerifying] = useTransition();
 
     // sessionStorage only exists in the browser, so this can't happen during the server render
     useEffect(() => {
@@ -68,40 +64,10 @@ const LoginDashboard: FC = () => {
         throw new Error(errorMsg);
     };
 
-    const submitCode = (event: FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        if (submittedEmail === null) return;
-        setCodeError(null);
-
-        // The boxes only accept valid characters, so the only way to fail here is a gap
-        const parsed = LoginWithOtpSchema.safeParse({ email: submittedEmail, code });
-        if (!parsed.success) {
-            setCodeError(LanguageTranslations.codeIncomplete[language]);
-            return;
-        }
-
-        startVerifying(async () => {
-            const formData = new FormData();
-            formData.set("email", parsed.data.email);
-            formData.set("code", parsed.data.code);
-            let errorMsg: string | undefined;
-            try {
-                // Redirects on success, so this only returns an error message
-                errorMsg = await loginWithOtp(formData);
-            } catch (error) {
-                allowRedirectException(error);
-                errorMsg = LanguageTranslations.codeRejected[language];
-            }
-            if (errorMsg) setCodeError(errorMsg);
-        });
-    };
-
     const backToEmailStep = () => {
         sessionStorage.removeItem(PENDING_LOGIN_EMAIL_KEY);
         setEmailDefault(submittedEmail ?? undefined);
         setSubmittedEmail(null);
-        setCode("");
-        setCodeError(null);
     };
 
     if (submittedEmail !== null)
@@ -114,20 +80,7 @@ const LoginDashboard: FC = () => {
                         {LanguageTranslations.codeSentBody[language](submittedEmail)}
                     </Typography>
                 </Alert>
-                <form onSubmit={submitCode} noValidate>
-                    <Stack spacing={2}>
-                        <LoginOtpInput
-                            label={LanguageTranslations.enterCode[language]}
-                            characterLabel={LanguageTranslations.codeCharacterLabel[language]}
-                            helperText={codeError ?? LanguageTranslations.codeHelp[language]}
-                            error={codeError !== null}
-                            onChange={setCode}
-                        />
-                        <Button type="submit" variant="contained" loading={isVerifying}>
-                            {LanguageTranslations.loginWithOtp[language]}
-                        </Button>
-                    </Stack>
-                </form>
+                <LoginOtpForm email={submittedEmail} />
                 {/* Back to the email form, prefilled, to resend or fix a typo in the address.
                     A new email replaces the code from the previous one. */}
                 <Button onClick={backToEmailStep}>

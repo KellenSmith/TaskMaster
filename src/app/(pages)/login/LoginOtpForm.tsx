@@ -1,15 +1,14 @@
 "use client";
-import GlobalConstants from "../../GlobalConstants";
 import { Button, Stack } from "@mui/material";
 import { FC, FormEvent, useState, useTransition } from "react";
-import { signIn } from "next-auth/react";
-import { SignInWithCodeSchema } from "../../lib/zod-schemas";
-import { browserRedirect } from "../../lib/utils";
+import { LoginWithOtpSchema } from "../../lib/zod-schemas";
+import { loginWithOtp } from "../../lib/user-actions";
+import { allowRedirectException } from "../../ui/utils";
 import { useUserContext } from "../../context/UserContext";
 import LanguageTranslations from "./LanguageTranslations";
-import SignInCodeInput from "./SignInCodeInput";
+import LoginOtpInput from "./LoginOtpInput";
 
-interface SignInCodeFormProps {
+interface LoginOtpFormProps {
     // The address the sign-in email was sent to; the code is only valid for it
     email: string;
 }
@@ -19,7 +18,7 @@ interface SignInCodeFormProps {
  * Used wherever a sign-in email has just been sent: the login page and the
  * confirmation shown after applying for membership.
  */
-const SignInCodeForm: FC<SignInCodeFormProps> = ({ email }) => {
+const LoginOtpForm: FC<LoginOtpFormProps> = ({ email }) => {
     const { language } = useUserContext();
     const [code, setCode] = useState("");
     const [codeError, setCodeError] = useState<string | null>(null);
@@ -30,37 +29,32 @@ const SignInCodeForm: FC<SignInCodeFormProps> = ({ email }) => {
         setCodeError(null);
 
         // The boxes only accept valid characters, so the only way to fail here is a gap
-        const parsed = SignInWithCodeSchema.safeParse({ email, code });
+        const parsed = LoginWithOtpSchema.safeParse({ email, code });
         if (!parsed.success) {
             setCodeError(LanguageTranslations.codeIncomplete[language]);
             return;
         }
 
         startVerifying(async () => {
+            const formData = new FormData();
+            formData.set("email", parsed.data.email);
+            formData.set("code", parsed.data.code);
+            let errorMsg: string | undefined;
             try {
-                const result = await signIn(GlobalConstants.EMAIL_CODE, {
-                    email: parsed.data.email,
-                    code: parsed.data.code,
-                    redirect: false,
-                });
-                // Check `error`, not `ok`: Auth.js can report ok for a rejected credential
-                if (result && !result.error) {
-                    // A full page load, so the root layout picks up the new session. The
-                    // login page then sends the member on to their landing page.
-                    browserRedirect([GlobalConstants.LOGIN]);
-                    return;
-                }
-            } catch {
-                // Network failure: fall through to the same message
+                // Redirects on success, so this only returns an error message
+                errorMsg = await loginWithOtp(formData);
+            } catch (error) {
+                allowRedirectException(error);
+                errorMsg = LanguageTranslations.codeRejected[language];
             }
-            setCodeError(LanguageTranslations.codeRejected[language]);
+            if (errorMsg) setCodeError(errorMsg);
         });
     };
 
     return (
         <form onSubmit={submitCode} noValidate>
             <Stack spacing={2}>
-                <SignInCodeInput
+                <LoginOtpInput
                     label={LanguageTranslations.enterCode[language]}
                     characterLabel={LanguageTranslations.codeCharacterLabel[language]}
                     helperText={codeError ?? LanguageTranslations.codeHelp[language]}
@@ -68,11 +62,11 @@ const SignInCodeForm: FC<SignInCodeFormProps> = ({ email }) => {
                     onChange={setCode}
                 />
                 <Button type="submit" variant="contained" loading={isVerifying}>
-                    {LanguageTranslations.signInWithCode[language]}
+                    {LanguageTranslations.loginWithOtp[language]}
                 </Button>
             </Stack>
         </form>
     );
 };
 
-export default SignInCodeForm;
+export default LoginOtpForm;

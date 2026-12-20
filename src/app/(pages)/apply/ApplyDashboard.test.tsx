@@ -9,18 +9,9 @@ import { MembershipApplicationSchema } from "../../lib/zod-schemas";
 import NotificationContextProvider from "../../context/NotificationContext";
 import { useUserContext } from "../../context/UserContext";
 import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
-import { browserRedirect } from "../../lib/utils";
+import { loginWithOtp } from "../../lib/user-actions";
 import ApplyDashboard from "./ApplyDashboard";
 import LanguageTranslations from "./LanguageTranslations";
-
-vi.mock("next-auth/react", () => ({
-    signIn: vi.fn(),
-}));
-vi.mock("../../lib/utils", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("../../lib/utils")>()),
-    browserRedirect: vi.fn(),
-}));
 
 vi.mock("../../context/UserContext", () => ({
     useUserContext: vi.fn(() => ({
@@ -37,6 +28,7 @@ vi.mock("../../context/OrganizationSettingsContext", () => ({
 vi.mock("../../lib/user-actions", () => ({
     // A successful action resolves to undefined per the server-action conventions
     submitMemberApplication: vi.fn(async () => undefined),
+    loginWithOtp: vi.fn(),
 }));
 // Both read promises from context; their own tests cover them
 vi.mock("../../ui/MembershipStepper", () => ({
@@ -145,13 +137,6 @@ describe("ApplyPage", () => {
     });
 
     it("signs the applicant in with the code for the address they applied with", async () => {
-        vi.mocked(signIn).mockResolvedValue({
-            error: undefined,
-            code: undefined,
-            status: 200,
-            ok: true,
-            url: null,
-        });
         renderApplyPage();
         await fillOutForm(formData);
         await userEvent.click(privacyCheckbox());
@@ -164,12 +149,12 @@ describe("ApplyPage", () => {
         await userEvent.keyboard("abcdefgh");
         await userEvent.click(screen.getByRole("button", { name: /sign in with code/i }));
 
-        expect(vi.mocked(signIn)).toHaveBeenCalledWith("email-code", {
+        expect(vi.mocked(loginWithOtp)).toHaveBeenCalledTimes(1);
+        const otpFormData = vi.mocked(loginWithOtp).mock.calls[0][0];
+        expect(Object.fromEntries(otpFormData)).toEqual({
             email: formData.email,
             code: "ABCD-EFGH",
-            redirect: false,
         });
-        expect(vi.mocked(browserRedirect)).toHaveBeenCalledWith(["login"]);
     });
 
     it("renders a terms of membership checkbox when the organization has a URL configured", async () => {
