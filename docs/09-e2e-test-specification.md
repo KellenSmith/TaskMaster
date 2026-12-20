@@ -544,7 +544,7 @@ Expected results:
 Assertions:
 - The wrong code shows the "code didn't work" message.
 - After the right code, the profile page renders valid-status information.
-- The used sign-in link lands on the login page with the "link no longer works" message.
+- The used sign-in link lands on the login error page with the "link no longer works" message.
 
 ---
 

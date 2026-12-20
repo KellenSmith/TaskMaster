@@ -394,7 +394,7 @@ For signing in on a device where the member can't open the email's link, such as
 - The wrong code is rejected with a message, and the member stays on the code step.
 - Reloading keeps the login page on the code step.
 - The right code signs the member in on the device where they requested the email, and they land on their profile.
-- The sign-in link from the same email no longer works once the code has been used, and the login page explains this.
+- The sign-in link from the same email no longer works once the code has been used, and an error page explains this with a way back to login.
 
 ## Notes
 

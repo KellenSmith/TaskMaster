@@ -35,12 +35,7 @@ const recallPendingEmail = (): string | null => {
     return null;
 };
 
-interface LoginDashboardProps {
-    // Auth.js error type from /login?error=…, set when a sign-in link could not be used
-    authError?: string;
-}
-
-const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
+const LoginDashboard: FC = () => {
     const { language } = useUserContext();
     const router = useRouter();
     // Set once the sign-in email has been sent. While set, the page shows the code step.
@@ -51,13 +46,11 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
     const [codeError, setCodeError] = useState<string | null>(null);
     const [isVerifying, startVerifying] = useTransition();
 
-    // sessionStorage only exists in the browser, so this can't happen during the server render.
-    // A failed sign-in link shows its error instead.
+    // sessionStorage only exists in the browser, so this can't happen during the server render
     useEffect(() => {
-        if (authError) return;
         const pendingEmail = recallPendingEmail();
         if (pendingEmail) setSubmittedEmail(pendingEmail);
-    }, [authError]);
+    }, []);
 
     const loginAction = async (formData: FormData) => {
         let errorMsg: string | undefined;
@@ -145,26 +138,6 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
 
     return (
         <Stack spacing={2}>
-            {authError && (
-                // "Verification" is the used-or-expired link case, the one members actually hit
-                <Alert severity="warning">
-                    {authError === GlobalConstants.AUTH_ERROR_VERIFICATION ? (
-                        <>
-                            <AlertTitle>
-                                {LanguageTranslations.linkInvalidTitle[language]}
-                            </AlertTitle>
-                            {LanguageTranslations.linkInvalidBody[language]}
-                        </>
-                    ) : (
-                        <>
-                            <AlertTitle>
-                                {LanguageTranslations.signInFailedTitle[language]}
-                            </AlertTitle>
-                            {LanguageTranslations.signInFailedBody[language]}
-                        </>
-                    )}
-                </Alert>
-            )}
             <Form
                 name={GlobalConstants.LOGIN}
                 buttonLabel={LanguageTranslations.login[language]}

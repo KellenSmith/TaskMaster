@@ -25,6 +25,6 @@ export async function verifyLoginOtpRejected(page: Page) {
 
 export async function verifySignInLinkNoLongerWorks(page: Page, link: string) {
     await page.goto(link);
-    await expect(page).toHaveURL(/\/login\?error=Verification$/);
+    await expect(page).toHaveURL(/\/login\/error\?error=Verification$/);
     await expect(page.getByText("This sign-in link no longer works")).toBeVisible();
 }

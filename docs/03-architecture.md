@@ -62,7 +62,7 @@ sequenceDiagram
     end
 ```
 
-Failures from Auth.js (a used or expired link, or a refused sign-in) redirect to `/login?error=<type>`, which explains what happened and offers a new email.
+Failures from Auth.js (a used or expired link, or a refused sign-in) redirect to `/login/error?error=<type>`, which explains what happened and links back to the login page for a new email.
 
 ### Forms — sequence diagram
 

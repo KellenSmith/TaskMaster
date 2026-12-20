@@ -14,10 +14,10 @@ vi.mock("../../lib/user-actions", () => ({
     loginWithOtp: vi.fn(),
 }));
 
-const renderLoginPage = (authError?: string) =>
+const renderLoginPage = () =>
     render(
         <NotificationContextProvider>
-            <LoginDashboard authError={authError} />
+            <LoginDashboard />
         </NotificationContextProvider>,
     );
 
@@ -147,9 +147,9 @@ describe("LoginPage", () => {
 
         describe("after a reload", () => {
             // Unmounts everything, losing component state but not sessionStorage
-            const reload = (authError?: string) => {
+            const reload = () => {
                 cleanup();
-                renderLoginPage(authError);
+                renderLoginPage();
             };
 
             it("stays on the code step", async () => {
@@ -184,38 +184,6 @@ describe("LoginPage", () => {
                 ).toBeInTheDocument();
                 expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
             });
-
-            it("shows a failed sign-in link's error rather than the code step", async () => {
-                await goToCodeStep();
-
-                reload("Verification");
-
-                expect(
-                    await screen.findByText("This sign-in link no longer works"),
-                ).toBeInTheDocument();
-                expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
-            });
-        });
-    });
-
-    describe("errors from Auth.js", () => {
-        it("explains that a used or expired link no longer works", () => {
-            renderLoginPage("Verification");
-
-            expect(screen.getByText("This sign-in link no longer works")).toBeInTheDocument();
-        });
-
-        it("shows a general sign-in failure for other errors", () => {
-            renderLoginPage("AccessDenied");
-
-            expect(screen.getByText("Sign-in failed")).toBeInTheDocument();
-            expect(screen.queryByText("This sign-in link no longer works")).not.toBeInTheDocument();
-        });
-
-        it("shows no alert without an error", () => {
-            renderLoginPage();
-
-            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
     });
 });

@@ -72,17 +72,21 @@ const LanguageTranslations = {
     },
     linkInvalidBody: {
         [Language.swedish]:
-            "Länken har redan använts (till exempel genom att koden angavs) eller har gått ut. Ange din e-postadress nedan för att få en ny.",
+            "Länken har redan använts (till exempel genom att koden angavs) eller har gått ut. Gå tillbaka till inloggningen för att få en ny.",
         [Language.english]:
-            "The link has already been used (for example by entering the code) or has expired. Enter your email below to get a new one.",
+            "The link has already been used (for example by entering the code) or has expired. Go back to login to get a new one.",
     },
     signInFailedTitle: {
         [Language.swedish]: "Inloggningen misslyckades",
         [Language.english]: "Sign-in failed",
     },
     signInFailedBody: {
-        [Language.swedish]: "Ange din e-postadress nedan för att försöka igen.",
-        [Language.english]: "Enter your email below to try again.",
+        [Language.swedish]: "Gå tillbaka till inloggningen för att försöka igen.",
+        [Language.english]: "Go back to login to try again.",
+    },
+    backToLogin: {
+        [Language.swedish]: "Tillbaka till inloggningen",
+        [Language.english]: "Back to login",
     },
 };
 

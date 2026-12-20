@@ -116,9 +116,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
     },
     pages: {
-        // Failed sign-ins land on our login page (/login?error=<type>) instead of Auth.js's
-        // default error page, so the member can request a new email there. Used links are
-        // more common now, since redeeming the code from the same email cancels its link.
-        error: `/${GlobalConstants.LOGIN}`,
+        // Our own page instead of Auth.js's default, e.g. for a link already used by entering the code
+        error: `/${GlobalConstants.LOGIN}/${GlobalConstants.LOGIN_ERROR}`,
     },
 });
