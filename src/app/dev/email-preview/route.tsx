@@ -1,4 +1,4 @@
-import { render } from "@react-email/components";
+import { renderEmail } from "../../lib/mail-service/render-email";
 import { emailPreviews } from "./templates";
 
 const resizePreviewScript = `
@@ -32,8 +32,8 @@ export async function GET(request: Request) {
         return new Response("Not found", { status: 404 });
     }
 
-    const html = await render(emailPreviews[template].element);
-    const page = await render(
+    const html = await renderEmail(emailPreviews[template].element);
+    const page = await renderEmail(
         <html lang="en">
             <head>
                 <meta charSet="utf-8" />

@@ -47,6 +47,8 @@ uses the configured database for organization settings and environment values
 such as the organization name and sender address. It does not send email.
 It is unavailable outside development. Browser rendering may differ from email
 clients, so check important changes in actual clients as well.
+Templates use React, HTML tables, and inline styles; they are rendered with
+React DOM for both previews and outgoing messages.
 
 ## Common tasks
 

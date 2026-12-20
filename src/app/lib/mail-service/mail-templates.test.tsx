@@ -3,7 +3,6 @@ import OpenEventSpotTemplate from "./mail-templates/OpenEventSpotTemplate";
 import OrderConfirmationTemplate from "./mail-templates/OrderConfirmationTemplate";
 import SignInEmailTemplate from "./mail-templates/SignInEmailTemplate";
 import MailTemplate from "./mail-templates/MailTemplate";
-import { Img, Heading } from "@react-email/components";
 
 // vi.mock is hoisted; if the factory runs before this mock is initialized it throws.
 // We import MailTemplate at the top, which immediately pulls in getOrganizationSettings,
@@ -87,7 +86,7 @@ describe("mail templates", () => {
             children: "content",
         });
 
-        const imgNode = findNode(element, (node) => node.type === Img);
+        const imgNode = findNode(element, (node) => node.type === "img");
         expect(imgNode).toBeTruthy();
         expect(imgNode.props.src).toBe("https://example.com/logo.png");
     });
@@ -99,7 +98,7 @@ describe("mail templates", () => {
             children: "content",
         });
 
-        const headingNode = findNode(element, (node) => node.type === Heading);
+        const headingNode = findNode(element, (node) => node.type === "h1");
         expect(headingNode).toBeTruthy();
     });
 });

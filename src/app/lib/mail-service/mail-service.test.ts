@@ -17,6 +17,8 @@ import { createElement } from "react";
 import testdata from "../../../test/testdata";
 import { Prisma } from "../../../prisma/generated/client";
 import type { SendMailOptions, SentMessageInfo, Transporter } from "nodemailer";
+import SignInEmailTemplate from "./mail-templates/SignInEmailTemplate";
+import MailTemplate from "./mail-templates/MailTemplate";
 
 const mockMailResponse = (transport: Transporter, response: Partial<SentMessageInfo>) => {
     vi.mocked<(options: SendMailOptions) => Promise<SentMessageInfo>>(
@@ -118,6 +120,41 @@ describe("mail-service", () => {
         expect(payload.html).toContain("<div");
     });
 
+    it("renders async sign-in templates with escaped content and a QR code", async () => {
+        const payload = await getEmailPayload(
+            ["user@example.com"],
+            "Sign in",
+            createElement(SignInEmailTemplate, {
+                email: "<member>@example.com",
+                url: "https://example.com/signin?token=example",
+            }),
+        );
+        const document = new globalThis.DOMParser().parseFromString(payload.html, "text/html");
+
+        expect(document.querySelector("strong")?.textContent).toBe("<member>@example.com");
+        expect(document.querySelector("member")).toBeNull();
+        expect(
+            document.querySelector('a[href="https://example.com/signin?token=example"]'),
+        ).toBeTruthy();
+        expect(document.querySelector('img[src^="data:image/png;base64,"]')).toBeTruthy();
+        expect(document.querySelector("script")).toBeNull();
+        expect(document.body.textContent).toContain("Unsubscribe or manage email preferences");
+    });
+
+    it("propagates errors from async email components", async () => {
+        const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        const brokenTemplate = async () => {
+            throw new Error("Template failed");
+        };
+        try {
+            await expect(
+                getEmailPayload(["user@example.com"], "Subject", createElement(brokenTemplate)),
+            ).rejects.toThrow("Template failed");
+        } finally {
+            errorSpy.mockRestore();
+        }
+    });
+
     it("trims recipient emails and uses fallback domain when EMAIL is unset", async () => {
         const payload = await getEmailPayload(["  user@example.com  "], "Subject", "<p>Hi</p>");
 
@@ -178,9 +215,20 @@ describe("mail-service", () => {
             batchSize: 1,
         });
 
-        const result = await sendMail(["user@example.com"], "Subject", createElement("div"));
+        const result = await sendMail(
+            ["user@example.com"],
+            "Subject",
+            createElement(MailTemplate, { html: "<p>Queued message</p>" }),
+            "reply@example.com",
+        );
 
         expect(createNewsletterJob).toHaveBeenCalledTimes(1);
+        expect(createNewsletterJob).toHaveBeenCalledWith(
+            expect.objectContaining({
+                html: expect.stringContaining("<p>Queued message</p>"),
+                replyTo: "reply@example.com",
+            }),
+        );
         expect(result).toEqual({ accepted: 0, rejected: 0, fallbackJobId: "job-1" });
     });
 
@@ -424,6 +472,8 @@ describe("mail-service", () => {
         const [payload] = vi.mocked(transport.sendMail).mock.calls[0];
         expect(payload.subject).toBe("Sanitized");
         expect(payload.bcc).toBe("a@example.com, b@example.com");
+        expect(payload.html).toContain("<p>Safe</p>");
+        expect(payload.html).not.toContain("<p>Unsafe</p>");
     });
 
     it("sends order confirmation email", async () => {

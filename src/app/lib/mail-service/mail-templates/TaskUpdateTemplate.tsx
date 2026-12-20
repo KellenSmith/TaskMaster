@@ -1,4 +1,4 @@
-import { Text } from "@react-email/components";
+import { MailText } from "./MailElements";
 import MailTemplate from "./MailTemplate";
 import { FC } from "react";
 
@@ -19,11 +19,11 @@ const TaskUpdateTemplate: FC<ITaskUpdateTemplateProps> = async ({
 }) => {
     return (
         <MailTemplate>
-            <Text>{`A task you are reviewing has been updated!`}</Text>
-            <Text>{`Task Name: ${taskName}`}</Text>
-            <Text>{"Message:"}</Text>
+            <MailText>{`A task you are reviewing has been updated!`}</MailText>
+            <MailText>{`Task Name: ${taskName}`}</MailText>
+            <MailText>{"Message:"}</MailText>
             {notificationMessage.split("\n").map((line, index) => (
-                <Text key={index}>{line}</Text>
+                <MailText key={index}>{line}</MailText>
             ))}
         </MailTemplate>
     );

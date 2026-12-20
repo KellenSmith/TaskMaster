@@ -1,5 +1,5 @@
 import { FC, ReactNode } from "react";
-import { Html, Head, Body, Container, Heading, Button, Img } from "@react-email/components";
+import { MailButton } from "./MailElements";
 import mailTheme from "../mail-theme";
 import { getAbsoluteUrl } from "../../utils";
 import GlobalConstants from "../../../GlobalConstants";
@@ -19,11 +19,13 @@ const MailTemplate: FC<MailTemplateProps> = async ({ children, html }) => {
     const organizationSettings = await getOrganizationSettings();
 
     return (
-        <Html>
-            <Head />
-            <Body
+        <html lang="en" dir="ltr">
+            <head>
+                <meta charSet="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+            </head>
+            <body
                 style={{
-                    display: "flex",
                     padding: "16px",
                     textAlign: "center",
                     backgroundColor: mailTheme.palette.background.paper,
@@ -31,50 +33,72 @@ const MailTemplate: FC<MailTemplateProps> = async ({ children, html }) => {
                     ...mailTheme.typography.body1,
                 }}
             >
-                <Container>
-                    {organizationSettings?.logo_url ? (
-                        <Img
-                            alt={process.env.NEXT_PUBLIC_ORG_NAME}
-                            height={250}
-                            className="mx-auto"
-                            src={organizationSettings.logo_url}
-                        />
-                    ) : (
-                        <Heading
-                            style={{
-                                ...mailTheme.typography.h3,
-                            }}
-                        >
-                            {process.env.NEXT_PUBLIC_ORG_NAME}
-                        </Heading>
-                    )}
-                    <Container style={{ color: mailTheme.palette.text.primary, padding: "16px" }}>
-                        {children}
-                        {renderHtml(html)}
-                    </Container>
-                    <Button style={mailTheme.components.button} href={getAbsoluteUrl()}>
-                        visit us
-                    </Button>
-                    <div
-                        style={{
-                            marginTop: "16px",
-                            color: mailTheme.palette.text.secondary,
-                            fontSize: "12px",
-                        }}
-                    >
-                        <a
-                            href={getAbsoluteUrl([GlobalConstants.PROFILE])}
-                            style={{
-                                color: mailTheme.palette.primary.main,
-                                textDecoration: "underline",
-                            }}
-                        >
-                            Unsubscribe or manage email preferences
-                        </a>
-                    </div>
-                </Container>
-            </Body>
-        </Html>
+                <table
+                    role="presentation"
+                    align="center"
+                    width="100%"
+                    border={0}
+                    cellPadding={0}
+                    cellSpacing={0}
+                    style={{ maxWidth: "37.5em" }}
+                >
+                    <tbody>
+                        <tr>
+                            <td>
+                                {organizationSettings?.logo_url ? (
+                                    <img
+                                        alt={process.env.NEXT_PUBLIC_ORG_NAME}
+                                        height={250}
+                                        src={organizationSettings.logo_url}
+                                        style={{ display: "block", margin: "0 auto", border: 0 }}
+                                    />
+                                ) : (
+                                    <h1
+                                        style={{
+                                            ...mailTheme.typography.h3,
+                                        }}
+                                    >
+                                        {process.env.NEXT_PUBLIC_ORG_NAME}
+                                    </h1>
+                                )}
+                                <div
+                                    style={{
+                                        color: mailTheme.palette.text.primary,
+                                        padding: "16px",
+                                    }}
+                                >
+                                    {children}
+                                    {renderHtml(html)}
+                                </div>
+                                <MailButton
+                                    style={mailTheme.components.button}
+                                    href={getAbsoluteUrl()}
+                                >
+                                    visit us
+                                </MailButton>
+                                <div
+                                    style={{
+                                        marginTop: "16px",
+                                        color: mailTheme.palette.text.secondary,
+                                        fontSize: "12px",
+                                    }}
+                                >
+                                    <a
+                                        href={getAbsoluteUrl([GlobalConstants.PROFILE])}
+                                        style={{
+                                            color: mailTheme.palette.primary.main,
+                                            textDecoration: "underline",
+                                        }}
+                                    >
+                                        Unsubscribe or manage email preferences
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </body>
+        </html>
     );
 };
 

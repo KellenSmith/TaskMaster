@@ -2,7 +2,7 @@
 
 import { getMailTransport } from "./mail-transport";
 import { createElement, ReactElement } from "react";
-import { render } from "@react-email/components";
+import { renderEmail } from "./render-email";
 import { prisma } from "../../../prisma/prisma-client";
 import EventCancelledTemplate from "./mail-templates/EventCancelledTemplate";
 import OrderConfirmationTemplate from "./mail-templates/OrderConfirmationTemplate";
@@ -58,7 +58,7 @@ const createFallbackNewsletterJob = async (
 
     return await createNewsletterJob({
         subject,
-        html: await render(mailContent),
+        html: await renderEmail(mailContent),
         recipients,
         batchSize,
         replyTo,
@@ -96,7 +96,8 @@ export const getEmailPayload = async (
     }
 
     const domain = senderEmail.split("@")[1];
-    const htmlContent = typeof mailContent === "string" ? mailContent : await render(mailContent);
+    const htmlContent =
+        typeof mailContent === "string" ? mailContent : await renderEmail(mailContent);
     const strippedTextContent = htmlContent
         // Remove HTML tags
         .replace(/<[^>]*>/g, "")
