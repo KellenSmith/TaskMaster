@@ -63,19 +63,6 @@ describe("Form success handling", () => {
         expect(addNotificationMock).not.toHaveBeenCalled();
     });
 
-    it("hands the error message to onError instead of toasting when provided", async () => {
-        const onError = vi.fn();
-        renderForm({
-            onError,
-            action: vi.fn(async () => {
-                throw new Error("Nope");
-            }),
-        });
-        await submit();
-        await waitFor(() => expect(onError).toHaveBeenCalledWith("Nope"));
-        expect(addNotificationMock).not.toHaveBeenCalled();
-    });
-
     it("still toasts errors when onSuccess is provided", async () => {
         const onSuccess = vi.fn();
         renderForm({
@@ -86,6 +73,69 @@ describe("Form success handling", () => {
         });
         await submit();
         await waitFor(() => expect(addNotificationMock).toHaveBeenCalledWith("Nope", "error"));
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+});
+
+describe("Form alert notifications", () => {
+    const failingAction = () =>
+        vi.fn(async () => {
+            throw new Error("Nope");
+        });
+
+    beforeEach(() => {
+        addNotificationMock.mockClear();
+        vi.mocked(useRouter).mockReturnValue({ push: vi.fn(), refresh: vi.fn() } as any);
+        vi.mocked(useNotificationContext).mockReturnValue({
+            addNotification: addNotificationMock,
+        } as any);
+    });
+
+    it("shows the result as a success alert in the form instead of a toast", async () => {
+        renderForm({ notificationType: "alert" });
+        await submit();
+
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent(SUCCESS_MESSAGE);
+        expect(alert).toHaveClass("MuiAlert-colorSuccess");
+        expect(addNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("shows an error as an error alert in the form instead of a toast", async () => {
+        renderForm({ notificationType: "alert", action: failingAction() });
+        await submit();
+
+        const alert = await screen.findByRole("alert");
+        expect(alert).toHaveTextContent("Nope");
+        expect(alert).toHaveClass("MuiAlert-colorError");
+        expect(addNotificationMock).not.toHaveBeenCalled();
+    });
+
+    it("clears the previous outcome while submitting again", async () => {
+        // Resolved at the end: React keeps every later transition pending while one is open
+        let resolveSecond: (result: string) => void = () => {};
+        const action = vi
+            .fn()
+            .mockRejectedValueOnce(new Error("Nope"))
+            .mockImplementationOnce(() => new Promise<string>((r) => (resolveSecond = r)));
+        renderForm({ notificationType: "alert", action });
+        await submit();
+        await screen.findByRole("alert");
+
+        await userEvent.click(screen.getByRole("button", { name: "Submit" }));
+
+        await waitFor(() => expect(action).toHaveBeenCalledTimes(2));
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+        resolveSecond(SUCCESS_MESSAGE);
+        expect(await screen.findByRole("alert")).toHaveTextContent(SUCCESS_MESSAGE);
+    });
+
+    it("hands the result to onSuccess and still shows errors as an alert", async () => {
+        const onSuccess = vi.fn();
+        renderForm({ notificationType: "alert", onSuccess, action: failingAction() });
+        await submit();
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Nope");
         expect(onSuccess).not.toHaveBeenCalled();
     });
 });
@@ -236,16 +286,15 @@ describe("Form file uploads", () => {
         expect(screen.getByRole("textbox", { name: /nickname/i })).toHaveValue("Johnny");
     });
 
-    it("hands the upload failure to onError when provided", async () => {
+    it("shows the upload failure as an alert in alert mode", async () => {
         vi.mocked(upload).mockRejectedValue(new Error("quota exceeded"));
-        const onError = vi.fn();
-        renderUploadForm({ onError });
+        renderUploadForm({ notificationType: "alert" });
         chooseFile();
 
         await submit();
 
-        await waitFor(() =>
-            expect(onError).toHaveBeenCalledWith("File upload failed: quota exceeded"),
+        expect(await screen.findByRole("alert")).toHaveTextContent(
+            "File upload failed: quota exceeded",
         );
         expect(addNotificationMock).not.toHaveBeenCalled();
     });

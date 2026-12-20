@@ -35,11 +35,9 @@ const ApplyDashboard = ({ textContentPromise }: ApplyDashboardProps) => {
     ];
     // Outcome is rendered inline: toasts auto-dismiss and applicants miss them, then resubmit
     const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
-    const [submitError, setSubmitError] = useState<string | null>(null);
 
     // Resolves to the submitted email so the confirmation can echo it back
     const submitApplication = async (formData: FormData) => {
-        setSubmitError(null);
         let errorMsg: string | undefined;
         try {
             errorMsg = await submitMemberApplication(formData);
@@ -110,10 +108,9 @@ const ApplyDashboard = ({ textContentPromise }: ApplyDashboardProps) => {
                 }}
                 readOnly={false}
                 editable={false}
+                notificationType="alert"
                 onSuccess={setSubmittedEmail}
-                onError={setSubmitError}
             />
-            {submitError && <Alert severity="error">{submitError}</Alert>}
         </Stack>
     );
 };

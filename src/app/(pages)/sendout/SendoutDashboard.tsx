@@ -54,7 +54,6 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
         recipientCount: 0,
         queued: false,
     });
-    const [sendError, setSendError] = useState<string | null>(null);
     const theme = useTheme();
     const isSmall = useMediaQuery(theme.breakpoints.down("md"));
 
@@ -77,7 +76,6 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
     }, [sendTo, getRecipientCriteria]);
 
     const sendMassEmailToRecipientsWithCriteria = async (formData: FormData) => {
-        setSendError(null);
         try {
             const result = await sendMassEmail(getRecipientCriteria(), formData);
             // Captured now: the count above keeps tracking the radio buttons
@@ -119,21 +117,16 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
                 </Stack>
             );
         return (
-            <>
-                <Form
-                    name={GlobalConstants.SENDOUT}
-                    action={sendMassEmailToRecipientsWithCriteria}
-                    buttonLabel={LanguageTranslations.send[language]}
-                    readOnly={false}
-                    editable={false}
-                    confirmText={LanguageTranslations.confirmSendMassEmail[language](
-                        recipientCount,
-                    )}
-                    onSuccess={setSentMessage}
-                    onError={setSendError}
-                />
-                {sendError && <Alert severity="error">{sendError}</Alert>}
-            </>
+            <Form
+                name={GlobalConstants.SENDOUT}
+                action={sendMassEmailToRecipientsWithCriteria}
+                buttonLabel={LanguageTranslations.send[language]}
+                readOnly={false}
+                editable={false}
+                confirmText={LanguageTranslations.confirmSendMassEmail[language](recipientCount)}
+                notificationType="alert"
+                onSuccess={setSentMessage}
+            />
         );
     };
 

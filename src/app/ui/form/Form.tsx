@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    Alert,
     Button,
     Card,
     CardContent,
@@ -16,6 +17,7 @@ import {
     Typography,
     useTheme,
 } from "@mui/material";
+import type { AlertColor } from "@mui/material/Alert";
 import {
     useState,
     FC,
@@ -85,11 +87,11 @@ interface FormProps {
     customCheckboxLabels?: { [key: string]: ReactNode }; // Replace checkbox labels, e.g. to include a link
     readOnly?: boolean;
     editable?: boolean;
-    // Called with the action's result instead of showing a success toast.
-    // Use when the page renders its own confirmation (toasts auto-dismiss and are easy to miss).
+    // "toast" (default) shows outcomes as toasts. "alert" shows them in the form as an alert
+    // that stays until the next submit: use it where a fading toast is easy to miss.
+    notificationType?: "toast" | "alert";
+    // Called with the action's result instead of showing it, for pages that change view on success
     onSuccess?: (result: string) => void; // eslint-disable-line no-unused-vars
-    // Called with the error message instead of showing an error toast.
-    onError?: (message: string) => void; // eslint-disable-line no-unused-vars
     // When set, submitting first asks "Are you sure?" with this text and only runs
     // the action on Proceed. For actions that can't be undone, like a mass email.
     confirmText?: string;
@@ -109,8 +111,8 @@ const Form: FC<FormProps> = ({
     customCheckboxLabels = {},
     readOnly = true,
     editable = true,
+    notificationType = "toast",
     onSuccess,
-    onError,
     confirmText,
 }) => {
     const theme = useTheme();
@@ -124,6 +126,12 @@ const Form: FC<FormProps> = ({
     const [isPending, startTransition] = useTransition();
     const [editMode, setEditMode] = useState(!readOnly);
     const { addNotification } = useNotificationContext();
+    // The last submit's outcome, when notificationType is "alert"
+    const [outcome, setOutcome] = useState<{ severity: AlertColor; message: string } | null>(null);
+    const notify = (message: string, severity: AlertColor) => {
+        if (notificationType === "alert") setOutcome({ severity, message });
+        else addNotification(message, severity);
+    };
     const renderedFields = useMemo(
         () => [...(RenderedFields?.[name] || []), ...(customIncludedFields || [])],
         [name, customIncludedFields],
@@ -311,6 +319,7 @@ const Form: FC<FormProps> = ({
 
     const runSubmit = (formData: FormData) => {
         if (!action) return;
+        setOutcome(null);
         startTransition(async () => {
             // Validate first: a typo in another field should not cost the user the
             // upload wait, nor leave an orphaned blob in storage
@@ -321,15 +330,14 @@ const Form: FC<FormProps> = ({
                 // What was just saved is the new baseline
                 if (formRef.current) snapshotRef.current = serializeFormData(formRef.current);
                 if (onSuccess) onSuccess(submitResult);
-                else addNotification(submitResult, "success");
+                else notify(submitResult, "success");
                 if (!(editable && !readOnly)) setEditMode(false);
                 router.refresh();
             } catch (error) {
                 allowRedirectException(error);
-                if (error && typeof error === "object" && "message" in error) {
-                    if (onError) onError(error.message as string);
-                    else addNotification(error.message as string, "error");
-                } else throw error;
+                if (error && typeof error === "object" && "message" in error)
+                    notify(error.message as string, "error");
+                else throw error;
             }
         });
     };
@@ -526,6 +534,7 @@ const Form: FC<FormProps> = ({
                             {isPending && <CircularProgress size={20} sx={{ marginLeft: 2 }} />}
                         </Button>
                     )}
+                    {outcome && <Alert severity={outcome.severity}>{outcome.message}</Alert>}
                 </CardContent>
             </Card>
         </>
