@@ -10,7 +10,7 @@ import {
     MembershipProduct,
     useMembershipProductsContext,
 } from "../context/MembershipProductsContext";
-import LanguageTranslations from "../lib/membership-language-translations";
+import LanguageTranslations from "../lib/membership/LanguageTranslations";
 import { formatPrice } from "./utils";
 
 export const MEMBERSHIP_STEPS = ["apply", "review", "pay", "active"] as const;

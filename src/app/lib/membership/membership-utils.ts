@@ -1,7 +1,7 @@
 import dayjs from "dayjs";
-import { Prisma } from "../../prisma/generated/browser";
-import { UserStatus } from "../../prisma/generated/enums";
-import { isMemberBlacklisted, isMembershipExpired } from "./utils";
+import { Prisma } from "../../../prisma/generated/browser";
+import { UserStatus } from "../../../prisma/generated/enums";
+import { isMemberBlacklisted, isMembershipExpired } from "../utils";
 
 /**
  * Default number of days before expiry at which a membership counts as "expiring soon".

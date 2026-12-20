@@ -5,7 +5,7 @@ import { getOrganizationSettings } from "../../lib/organization-settings-helpers
 import MembershipExpiresReminderTemplate from "../../lib/mail-service/mail-templates/MembershipExpiresReminderTemplate";
 import { createElement } from "react";
 import { processNextNewsletterBatch } from "../../lib/mail-service/newsletter-actions";
-import { DEFAULT_REMIND_MEMBERSHIP_EXPIRES_IN_DAYS } from "../../lib/membership-utils";
+import { DEFAULT_REMIND_MEMBERSHIP_EXPIRES_IN_DAYS } from "../../lib/membership/membership-utils";
 
 export const purgeStaleMembershipApplications = async (): Promise<void> => {
     /**

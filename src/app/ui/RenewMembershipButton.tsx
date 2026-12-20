@@ -10,8 +10,8 @@ import {
     MembershipProduct,
     useMembershipProductsContext,
 } from "../context/MembershipProductsContext";
-import LanguageTranslations from "../lib/membership-language-translations";
-import { MembershipState, MembershipStateType } from "../lib/membership-utils";
+import LanguageTranslations from "../lib/membership/LanguageTranslations";
+import { MembershipState, MembershipStateType } from "../lib/membership/membership-utils";
 import MembershipTierDialog from "./MembershipTierDialog";
 
 interface RenewMembershipButtonProps extends ButtonProps {

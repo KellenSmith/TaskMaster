@@ -7,7 +7,7 @@ import { useUserContext } from "../context/UserContext";
 import { useOrganizationSettingsContext } from "../context/OrganizationSettingsContext";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Language, UserStatus } from "../../prisma/generated/enums";
-import LanguageTranslations from "../lib/membership-language-translations";
+import LanguageTranslations from "../lib/membership/LanguageTranslations";
 
 vi.mock("next/navigation", () => ({
     usePathname: vi.fn(() => "/"),

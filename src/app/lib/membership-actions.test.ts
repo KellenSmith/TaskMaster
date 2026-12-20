@@ -5,7 +5,7 @@ import { getLoggedInUser, getUserLanguage } from "./user-helpers";
 import { getMembershipProduct } from "./user-membership-helpers";
 import { createAndRedirectToOrder } from "./order-actions";
 import { Language, UserStatus } from "../../prisma/generated/enums";
-import LanguageTranslations from "./membership-language-translations";
+import LanguageTranslations from "./membership/LanguageTranslations";
 
 vi.mock("./user-helpers", () => ({
     getLoggedInUser: vi.fn(),

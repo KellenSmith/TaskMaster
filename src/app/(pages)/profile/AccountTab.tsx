@@ -14,8 +14,8 @@ import { LoadingFallback } from "../../ui/ErrorBoundarySuspense";
 import MembershipStatusCard from "./MembershipStatusCard";
 import GlobalLanguageTranslations from "../../GlobalLanguageTranslations";
 import LanguageTranslations from "./LanguageTranslations";
-import { useMembershipState } from "../../lib/use-membership-state";
-import { isMembershipActive, MembershipState } from "../../lib/membership-utils";
+import { useMembershipState } from "../../context/use-membership-state";
+import { isMembershipActive, MembershipState } from "../../lib/membership/membership-utils";
 import RenewMembershipButton from "../../ui/RenewMembershipButton";
 import { Prisma } from "../../../prisma/generated/browser";
 

@@ -26,13 +26,13 @@ import LanguageTranslations from "./LanguageTranslations";
 import { Prisma } from "../../../prisma/generated/browser";
 import { Language } from "../../../prisma/generated/enums";
 import { use } from "react";
-import { useMembershipState } from "../../lib/use-membership-state";
+import { useMembershipState } from "../../context/use-membership-state";
 import MembershipStepper from "../../ui/MembershipStepper";
 import {
     isMembershipActive,
     MembershipState,
     MembershipStateType,
-} from "../../lib/membership-utils";
+} from "../../lib/membership/membership-utils";
 
 type StatusChip = { icon: ChipProps["icon"]; label: string; color: ChipProps["color"] };
 

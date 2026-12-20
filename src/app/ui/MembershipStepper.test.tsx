@@ -8,7 +8,7 @@ import {
     useMembershipProductsContext,
 } from "../context/MembershipProductsContext";
 import { Language } from "../../prisma/generated/enums";
-import LanguageTranslations from "../lib/membership-language-translations";
+import LanguageTranslations from "../lib/membership/LanguageTranslations";
 
 vi.mock("../context/UserContext", () => ({
     useUserContext: vi.fn(),

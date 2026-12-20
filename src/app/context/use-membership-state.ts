@@ -1,8 +1,8 @@
 "use client";
 
-import { useUserContext } from "../context/UserContext";
-import { useOrganizationSettingsContext } from "../context/OrganizationSettingsContext";
-import { getDaysUntilExpiry, getMembershipState } from "./membership-utils";
+import { useUserContext } from "./UserContext";
+import { useOrganizationSettingsContext } from "./OrganizationSettingsContext";
+import { getDaysUntilExpiry, getMembershipState } from "../lib/membership/membership-utils";
 
 /**
  * Single source of truth for "what state is the logged-in user's membership in".

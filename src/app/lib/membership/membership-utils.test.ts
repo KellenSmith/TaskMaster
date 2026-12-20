@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import dayjs from "dayjs";
-import { UserStatus } from "../../prisma/generated/enums";
+import { UserStatus } from "../../../prisma/generated/enums";
 import {
     DEFAULT_REMIND_MEMBERSHIP_EXPIRES_IN_DAYS,
     getDaysUntilExpiry,

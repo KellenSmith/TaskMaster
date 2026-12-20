@@ -7,7 +7,7 @@ import { isMemberBlacklisted } from "./utils";
 import { UuidSchema } from "./zod-schemas";
 import { UserStatus } from "../../prisma/generated/enums";
 import { prisma } from "../../prisma/prisma-client";
-import LanguageTranslations from "./membership-language-translations";
+import LanguageTranslations from "./membership/LanguageTranslations";
 
 const membershipProductExists = async (productId: string): Promise<boolean> =>
     !!(await prisma.membership.findUnique({

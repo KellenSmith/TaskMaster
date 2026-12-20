@@ -11,8 +11,8 @@ import {
 import { startMembershipRenewal } from "../lib/membership-actions";
 import { allowRedirectException } from "./utils";
 import { Language } from "../../prisma/generated/enums";
-import { MembershipState } from "../lib/membership-utils";
-import LanguageTranslations from "../lib/membership-language-translations";
+import { MembershipState } from "../lib/membership/membership-utils";
+import LanguageTranslations from "../lib/membership/LanguageTranslations";
 
 vi.mock("../context/UserContext", () => ({
     useUserContext: vi.fn(),

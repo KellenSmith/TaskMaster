@@ -1,4 +1,4 @@
-import { Language } from "../../prisma/generated/enums";
+import { Language } from "../../../prisma/generated/enums";
 
 /**
  * Strings shared by every surface that starts a membership renewal.

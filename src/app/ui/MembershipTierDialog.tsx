@@ -20,7 +20,7 @@ import { ExpandLess, ExpandMore } from "@mui/icons-material";
 import { useUserContext } from "../context/UserContext";
 import RichTextField from "./form/RichTextField";
 import { MembershipProduct } from "../context/MembershipProductsContext";
-import LanguageTranslations from "../lib/membership-language-translations";
+import LanguageTranslations from "../lib/membership/LanguageTranslations";
 import GlobalLanguageTranslations from "../GlobalLanguageTranslations";
 import { formatPrice } from "./utils";
 

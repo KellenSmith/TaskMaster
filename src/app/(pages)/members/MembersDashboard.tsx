@@ -32,7 +32,7 @@ import {
     getMembershipState,
     MembershipState,
     MembershipStateType,
-} from "../../lib/membership-utils";
+} from "../../lib/membership/membership-utils";
 import {
     AddMembershipSchema,
     BlacklistEntryCreateSchema,
