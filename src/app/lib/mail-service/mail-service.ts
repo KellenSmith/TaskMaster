@@ -140,11 +140,7 @@ export const getEmailPayload = async (
     return payload;
 };
 
-/**
- * @param attachments - Inline attachments referenced from the template via `cid:`.
- * Emails with attachments are never queued as a newsletter job, since jobs only
- * persist the rendered html.
- */
+// Emails with `attachments` are never queued as a newsletter job, which only stores the html.
 export const sendMail = async (
     recipients: string[],
     subject: string,
@@ -316,12 +312,8 @@ export const sendMassEmail = async (
     return await sendMail(recipients, sanitizedContent.subject, mailContent);
 };
 
-/**
- * Sends an email whose template embeds inline ticket QR codes. Emails with
- * attachments cannot be queued as a newsletter job, so if that send fails the
- * email is re-sent without the QR codes (ticket links only) and can take the
- * normal rate-limit fallback path.
- */
+// Attachments can't be queued, so a failed send is retried without the QR codes (ticket links
+// only), which can then take the normal rate-limit fallback.
 const sendMailWithTicketQrCodes = async (
     recipients: string[],
     subject: string,
@@ -343,9 +335,7 @@ const sendMailWithTicketQrCodes = async (
 const createTicketQrAttachment = (eventParticipantId: string): Promise<MailAttachment> =>
     createQrCodeAttachment(getTicketUrl(eventParticipantId), getTicketQrCid(eventParticipantId));
 
-/**
- * Emails the receipt for a shipped order, with one inline QR code per purchased ticket.
- */
+// The order receipt, with one inline QR code per purchased ticket.
 export const sendOrderConfirmation = async (order: OrderConfirmationOrder): Promise<void> => {
     if (!order.user?.email)
         throw new Error(
@@ -374,10 +364,7 @@ export const sendOrderConfirmation = async (order: OrderConfirmationOrder): Prom
     }
 };
 
-/**
- * Emails a member who was granted a volunteer ticket by signing up for a task:
- * the task they took on plus the ticket itself, with an inline QR code.
- */
+// Sent when taking a task grants a volunteer ticket: the task, plus the ticket and its QR code.
 export const sendVolunteerTicketConfirmation = async (
     eventParticipantId: string,
     taskId: string,

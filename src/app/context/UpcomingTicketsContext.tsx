@@ -4,11 +4,8 @@ import { createContext, FC, ReactNode, useContext } from "react";
 import type { UpcomingTicket } from "../lib/event-participant-helpers";
 
 interface UpcomingTicketsContextValue {
-    /**
-     * The logged-in user's tickets for events that have not ended yet, soonest
-     * first. Empty for anonymous visitors. Exposed as a promise so only
-     * components that `use()` it suspend, not the whole page.
-     */
+    // Tickets for events that haven't ended, soonest first; empty for anonymous visitors.
+    // A promise so only components that `use()` it suspend, not the whole page.
     upcomingTicketsPromise: Promise<UpcomingTicket[]>;
 }
 

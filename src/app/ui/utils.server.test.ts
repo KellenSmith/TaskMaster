@@ -1,13 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { formatUtcDateToTimezone } from "./utils";
 
-/**
- * Regression guard for the order receipt failing on the server with
- * "Invalid time zone specified". Next.js replaces every export of a "use client"
- * module with a client-reference stub when it is imported from a server action,
- * so date helpers used by mail templates must not depend on LocalizationContext.
- * This mock mimics those stubs: any export touched throws.
- */
+// Server code importing a "use client" module gets stubs, which broke the order receipt with
+// "Invalid time zone specified". This mock mimics those stubs: any export touched throws.
 vi.mock("../context/LocalizationContext", () => {
     const stub = () => {
         throw new Error("Attempted to call localTimeZone() from the server");

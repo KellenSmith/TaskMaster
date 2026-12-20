@@ -1,10 +1,6 @@
 import QRCode from "qrcode";
 
-/**
- * An inline attachment for an outgoing email. Referenced from the HTML body as
- * `<img src="cid:<cid>">`. Use this instead of `data:` URIs, which Gmail and
- * Outlook strip during sanitization.
- */
+// Referenced from the HTML as `<img src="cid:<cid>">`, since Gmail and Outlook strip `data:` URIs.
 export interface MailAttachment {
     filename: string;
     content: Buffer;
@@ -13,10 +9,7 @@ export interface MailAttachment {
     cid: string;
 }
 
-/**
- * Renders `content` (typically a URL) as a PNG QR code attachment that a mail
- * template can embed via `<MailQrCode cid={cid} />`.
- */
+// Embed the result in a mail template with `<MailQrCode cid={cid} />`.
 export const createQrCodeAttachment = async (
     content: string,
     cid: string,

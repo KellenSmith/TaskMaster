@@ -24,17 +24,11 @@ export interface MailTicketEvent {
 interface IMailTicketProps {
     eventParticipantId: string;
     event: MailTicketEvent;
-    /**
-     * Whether the QR code is embedded. Requires a `createQrCodeAttachment` with cid
-     * `getTicketQrCid(eventParticipantId)` passed to `sendMail`.
-     */
+    // Needs an attachment with cid `getTicketQrCid(eventParticipantId)` passed to `sendMail`
     showQrCode?: boolean;
 }
 
-/**
- * One ticket as it appears in an email: event details, the QR code on a white
- * background so it scans from a phone screen, and a link to the ticket page.
- */
+// The QR code sits on a white background so it still scans when shown on a phone screen.
 const MailTicket: FC<IMailTicketProps> = ({ eventParticipantId, event, showQrCode = true }) => {
     return (
         <div

@@ -7,11 +7,8 @@ import GlobalConstants from "../GlobalConstants";
 import { processOrderItems } from "./order-item-helpers";
 import { connection } from "next/server";
 
-/**
- * Selection for a shipped order as passed to the order confirmation email.
- * Ticket products carry the event and the buyer's own participant row so the
- * receipt can embed a QR code per ticket.
- */
+// For the order confirmation email. Ticket products include the event and the buyer's own
+// participant row, so the receipt can embed a QR code per ticket.
 export const getShippedOrderSelect = (userId: string) =>
     ({
         id: true,

@@ -17,10 +17,7 @@ interface MyTicketsDashboardProps {
     ticketsPromise: Promise<UpcomingTicket[]>;
 }
 
-/**
- * The member's upcoming tickets, each one tap from a full-screen scannable QR.
- * Reachable without an active membership so a paid ticket outlives the membership.
- */
+// Reachable without an active membership, so a paid ticket outlives the membership.
 const MyTicketsDashboard: FC<MyTicketsDashboardProps> = ({ ticketsPromise }) => {
     const { language } = useUserContext();
     const tickets = use(ticketsPromise);

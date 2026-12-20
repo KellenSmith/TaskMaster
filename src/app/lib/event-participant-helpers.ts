@@ -23,10 +23,7 @@ export type UpcomingTicket = Prisma.EventParticipantGetPayload<{
     include: typeof upcomingTicketInclude;
 }>;
 
-/**
- * The user's tickets for events that have not ended yet, soonest first.
- * Shared by the dashboard and the my-tickets page so both show the same list.
- */
+// Tickets for events that haven't ended yet, soonest first. Shared by dashboard and /my-tickets.
 export const getUpcomingEventParticipants = async (userId: string): Promise<UpcomingTicket[]> =>
     (await prisma.eventParticipant.findMany({
         where: {

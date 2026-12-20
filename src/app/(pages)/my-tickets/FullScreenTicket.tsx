@@ -11,7 +11,7 @@ import { useMembershipState } from "../../context/use-membership-state";
 import { isMembershipActive, MembershipState } from "../../lib/membership/membership-utils";
 import { getRelativeUrl } from "../../lib/utils";
 import { formatUtcDateToTimezone } from "../../ui/utils";
-import { dateOnlyDisplayFormat } from "../../lib/date-constants";
+import { dateOnlyDisplayFormat } from "../../lib/localization/date-constants";
 import RenewMembershipButton from "../../ui/RenewMembershipButton";
 import LanguageTranslations from "./LanguageTranslations";
 import DashboardLanguageTranslations from "../dashboard/LanguageTranslations";
@@ -25,13 +25,8 @@ interface FullScreenTicketProps {
     onClose: () => void;
 }
 
-/**
- * A ticket sized to be scanned from a phone in a dim doorway: full screen,
- * forced white surface, large QR code, and the screen kept awake while open.
- * Members without an active membership are told plainly that they will not be
- * admitted, with renewal one tap away, but the QR stays visible so staff can
- * still resolve the situation at the door.
- */
+// Full screen, white surface, large QR and wake lock, so it scans in a dim doorway.
+// Lapsed members are told they won't be admitted, but the QR stays visible for door staff.
 const FullScreenTicket: FC<FullScreenTicketProps> = ({ eventParticipant, open, onClose }) => {
     const { user, language } = useUserContext();
     const { state } = useMembershipState();

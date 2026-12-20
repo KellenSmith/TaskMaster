@@ -9,10 +9,14 @@ import timezone from "dayjs/plugin/timezone";
 import "dayjs/locale/en-gb";
 import updateLocale from "dayjs/plugin/updateLocale";
 import { ReactNode, FC } from "react";
-import { localTimeZone } from "../lib/date-constants";
+import { localTimeZone } from "../lib/localization/date-constants";
 
 // Defined in a plain module so server code (mail templates, schemas) can use them too
-export { dateDisplayFormat, dateOnlyDisplayFormat, localTimeZone } from "../lib/date-constants";
+export {
+    dateDisplayFormat,
+    dateOnlyDisplayFormat,
+    localTimeZone,
+} from "../lib/localization/date-constants";
 
 const locale = "en-gb";
 

@@ -25,10 +25,7 @@ interface IVolunteerTicketTemplateProps {
     showTicketQrCode?: boolean;
 }
 
-/**
- * Sent when volunteering for a task grants the member a volunteer ticket to the
- * event. Confirms the task they signed up for and carries the ticket itself.
- */
+// Confirms the task the member took on and carries the volunteer ticket it granted.
 const VolunteerTicketTemplate: FC<IVolunteerTicketTemplateProps> = ({
     eventParticipantId,
     event,

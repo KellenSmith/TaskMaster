@@ -66,11 +66,8 @@ export const getTicketsStartingSoon = (
             dayjs.utc(t.ticket.event.end_time).isAfter(now),
     );
 
-/**
- * The CTAs this user most likely came to do, most important first. At most two.
- * A ticket for tonight outranks everything: someone standing at the door with a
- * lapsed membership needs the ticket first, and the ticket screen then offers renewal.
- */
+// At most two, most important first. A ticket for tonight outranks even renewal: someone at
+// the door needs the ticket first, and the ticket screen offers renewal itself.
 export const getAppBarCtas = (
     state: MembershipStateType,
     hasUpcomingTickets: boolean,
@@ -97,7 +94,7 @@ interface CtaButtonProps {
     iconOnly: boolean;
     href?: string;
     // The event lets a CTA anchor a menu to itself, e.g. picking between several tickets
-    onClick?: (event: MouseEvent<HTMLElement>) => void;
+    onClick?: (event: MouseEvent<HTMLElement>) => void; // eslint-disable-line no-unused-vars
 }
 
 const CtaButton = ({ label, icon, primary, iconOnly, href, onClick }: CtaButtonProps) => {
@@ -136,11 +133,7 @@ export const AppBarActionsSkeleton = () =>
         <Skeleton variant="rounded" width={140} height={36} />
     );
 
-/**
- * Intent-driven calls to action in the AppBar: the one or two things this user
- * most likely came to do. Icon-only and at most one on small screens.
- * Suspends on the upcoming tickets promise.
- */
+// Icon-only and at most one on small screens. Suspends on the upcoming tickets promise.
 const AppBarActions = () => {
     const { language } = useUserContext();
     const { state } = useMembershipState();
