@@ -41,9 +41,11 @@ import {
     multiLineTextFields,
     explanatoryTexts,
     fileUploadFields,
+    loginOtpFields,
 } from "./FieldCfg";
 import { Cancel, Edit, Info } from "@mui/icons-material";
 import FileUploadField from "./FileUploadField";
+import LoginOtpField from "./LoginOtpField";
 import RichTextField from "./RichTextField";
 import AutocompleteWrapper, { CustomOptionProps } from "./AutocompleteWrapper";
 import { useNotificationContext } from "../../context/NotificationContext";
@@ -433,6 +435,15 @@ const Form: FC<FormProps> = ({
                 />
             );
         }
+        if (loginOtpFields.includes(fieldId))
+            return (
+                <LoginOtpField
+                    key={getFieldCompKey(fieldId)}
+                    fieldId={fieldId}
+                    label={FieldLabels[fieldId][language] as string}
+                    error={!!fieldErrors[fieldId]}
+                />
+            );
         if (fileUploadFields.includes(fieldId)) {
             // FileUploadField renders the file button + filename. It includes the input named by fieldId
             return (

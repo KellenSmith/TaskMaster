@@ -4,6 +4,7 @@ import {
     eventFieldLabels,
     infoPageFieldLabels,
     locationFieldLabels,
+    loginOtpFieldLabels,
     orderFieldLabels,
     organizationSettingsFieldLabels,
     productFieldLabels,
@@ -35,6 +36,7 @@ export const FieldLabels = {
     ...ticketFieldLabels,
     ...skillBadgeFieldLabels,
     ...orderFieldLabels,
+    ...loginOtpFieldLabels,
 };
 
 export const explanatoryTexts = {
@@ -112,6 +114,7 @@ export const RenderedFields = {
     ],
     // Login
     [GlobalConstants.LOGIN]: [GlobalConstants.EMAIL],
+    [GlobalConstants.LOGIN_OTP]: [GlobalConstants.CODE],
     [GlobalConstants.ADD_MEMBERSHIP]: [GlobalConstants.MEMBERSHIP_ID, GlobalConstants.EXPIRES_AT],
     [GlobalConstants.BLACKLIST_ENTRY]: [GlobalConstants.EXPIRES_AT, GlobalConstants.REASON],
     [GlobalConstants.EVENT]: [
@@ -325,6 +328,8 @@ export const multiLineTextFields = [
     GlobalConstants.ACCESSIBILITY_INFO,
     GlobalConstants.REASON,
 ];
+
+export const loginOtpFields = [GlobalConstants.CODE];
 
 export const fileUploadFields = [
     GlobalConstants.LOGO_URL,

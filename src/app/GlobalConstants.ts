@@ -12,6 +12,7 @@ const GlobalConstants = {
     LOGIN: "login",
     // Auth.js provider id for signing in with the code from the sign-in email
     LOGIN_OTP: "login-otp",
+    CODE: "code",
     // Auth.js sends failed sign-ins to /login/error?error=<type> (pages.error in auth.ts)
     AUTH_ERROR: "error",
     // The error type for a magic link that was already used or has expired
