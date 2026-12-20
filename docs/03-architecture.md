@@ -38,9 +38,9 @@ sequenceDiagram
 
     U->>B: Enter email
     B->>L: login(formData)
-    L->>L: Zod validate, existing member, not blacklisted
+    L->>L: Zod validate
     L->>AJ: signIn("email")
-    AJ->>AJ: callbacks.signIn: existing, non-blacklisted member only
+    AJ->>AJ: callbacks.signIn: existing, non-blacklisted member only (the only eligibility check)
     AJ->>C: sendVerificationRequest → issueLoginOtp
     C->>DB: Replace the member's code unless issued under 60 s ago, store its HMAC (expires in 15 min)
     AJ->>M: Email with magic link + code
@@ -49,7 +49,7 @@ sequenceDiagram
         U->>AJ: GET /api/auth/callback/email
         AJ->>DB: Use up verification token
         AJ->>C: events.signIn → deleteLoginOtp
-        AJ-->>U: Session cookie, redirect to landing page
+        AJ-->>U: Session cookie, redirect to /login → landing page
     else Type the code (on the device that asked)
         U->>B: Enter code in the 4+4 boxes
         B->>AJ: signIn("login-otp", { email, code })

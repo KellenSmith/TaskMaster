@@ -16,12 +16,11 @@ import { sendMail } from "./mail-service/mail-service";
 import { signIn, signOut } from "./auth/auth";
 import { AuthError } from "next-auth";
 import { getOrganizationSettings } from "./organization-settings-helpers";
-import { getRelativeUrl, isMemberBlacklisted, isUserAdmin, serverRedirect } from "./utils";
+import { getRelativeUrl, isUserAdmin, serverRedirect } from "./utils";
 import { getMembershipProduct } from "./user-membership-helpers";
 import { createElement } from "react";
 import MembershipApplicationTemplate from "./mail-service/mail-templates/MembershipApplicationTemplate";
 import MailTemplate from "./mail-service/mail-templates/MailTemplate";
-import { getPostLoginRoute } from "./auth/auth-utils";
 import { UserRole, UserStatus } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/client";
 import LanguageTranslations from "./LanguageTranslations";
@@ -83,19 +82,6 @@ export const createUser = async (formData: FormData): Promise<void> => {
 export const submitMemberApplication = async (formData: FormData): Promise<string | undefined> => {
     // Revalidate input with zod schema - don't trust the client
     const validatedData = MembershipApplicationSchema.parse(Object.fromEntries(formData.entries()));
-
-    const blacklistedUser = await prisma.user.findUnique({
-        where: {
-            email: validatedData.email,
-        },
-        include: {
-            blacklist_entry: true,
-        },
-    });
-    if (blacklistedUser && isMemberBlacklisted(blacklistedUser))
-        throw new Error(
-            `Blacklisted user ${blacklistedUser.nickname} with email ${blacklistedUser.email} tried to submit an application.`,
-        );
 
     const organizationSettings = await getOrganizationSettings();
     const language = await getUserLanguage();
@@ -274,29 +260,19 @@ export const login = async (formData: FormData): Promise<string | undefined> => 
     // Revalidate input with zod schema - don't trust the client
     const validatedData = LoginSchema.parse(Object.fromEntries(formData.entries()));
 
-    // Only let existing members log in from this route
     try {
-        const existingUser = await prisma.user.findUniqueOrThrow({
-            where: { email: validatedData.email },
-            include: { user_membership: true, blacklist_entry: true },
-        });
-        if (isMemberBlacklisted(existingUser))
-            throw new Error(
-                `Blacklisted user ${existingUser.nickname} - ${existingUser.id} tried to log in.`,
-            );
         await signIn("email", {
-            email: existingUser.email,
+            email: validatedData.email,
             callback: getRelativeUrl([GlobalConstants.LOGIN]),
-            redirectTo: getRelativeUrl([getPostLoginRoute(existingUser)]),
+            // The login page sends the member on to their landing page
+            redirectTo: getRelativeUrl([GlobalConstants.LOGIN]),
             redirect: false,
         });
     } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError) {
-            if (error.code === prismaErrorCodes.resultNotFound) {
-                const language = await getUserLanguage();
-                // Don't reveal whether the email exists for security, just show a generic message
-                return LanguageTranslations.failedLogin[language];
-            }
+        // Refused by the signIn callback. Don't reveal whether the email exists.
+        if (error instanceof AuthError && error.type === "AccessDenied") {
+            const language = await getUserLanguage();
+            return LanguageTranslations.failedLogin[language];
         }
         throw error;
     }
