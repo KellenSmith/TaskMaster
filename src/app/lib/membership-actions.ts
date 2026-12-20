@@ -15,20 +15,8 @@ const membershipProductExists = async (productId: string): Promise<boolean> =>
         select: { product_id: true },
     }));
 
-/**
- * Creates an order for a membership product and redirects the user to checkout.
- *
- * Resolves the product in this order:
- * 1. `productId`, when it is a valid uuid of an existing membership product
- * 2. the membership product the user already holds, when it still exists
- * 3. the organization's single membership product
- *
- * When more than one membership product exists and neither 1 nor 2 applies,
- * the user must choose a product and a localized error is returned instead.
- *
- * @throws NEXT_REDIRECT on success - client callers must use `allowRedirectException`.
- * @returns a localized error message on expected failure, otherwise never returns.
- */
+// Redirects to checkout on success, so client callers need `allowRedirectException`.
+// Otherwise returns a localized error, e.g. when the member must choose between products.
 export const startMembershipRenewal = async (productId?: string): Promise<string | undefined> => {
     const loggedInUser = await getLoggedInUser();
     if (!loggedInUser) throw new Error("User must be logged in to renew a membership");

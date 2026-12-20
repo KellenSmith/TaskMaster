@@ -24,11 +24,8 @@ const PROFILE_PATH = `/${GlobalConstants.PROFILE}`;
 export const getDismissalKey = (expiresAt: Date | string | null | undefined) =>
     `membership-banner-dismissed:${expiresAt ? new Date(expiresAt).toISOString() : "none"}`;
 
-/**
- * Site-wide membership status banner. Warns members before their membership
- * lapses, tells lapsed members why they are locked out, and nudges approved
- * applicants to pay. Renders nothing for active, anonymous and blacklisted users.
- */
+// Warns before a membership lapses, explains a lapsed one and nudges approved applicants to pay.
+// Renders nothing for active, anonymous and blacklisted users.
 const MembershipBanner = () => {
     const { language } = useUserContext();
     const { state, daysLeft, user } = useMembershipState();

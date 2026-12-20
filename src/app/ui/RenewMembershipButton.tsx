@@ -18,12 +18,8 @@ interface RenewMembershipButtonProps extends ButtonProps {
     state: MembershipStateType;
 }
 
-/**
- * Starts a membership renewal and sends the user to checkout.
- * With a single membership product this is one click. With several, a dialog
- * asks which tier to renew into, preselecting the member's current one.
- * Shared by every surface that offers renewal so the call is implemented once.
- */
+// One click with a single membership product. With several, a dialog asks which tier,
+// preselecting the member's current one.
 const RenewMembershipButton = ({ state, ...buttonProps }: RenewMembershipButtonProps) => {
     const { user, language } = useUserContext();
     const { membershipProductsPromise } = useMembershipProductsContext();

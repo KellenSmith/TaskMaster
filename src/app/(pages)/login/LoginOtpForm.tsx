@@ -13,11 +13,7 @@ interface LoginOtpFormProps {
     email: string;
 }
 
-/**
- * Signs in with the code from a sign-in email, on this device.
- * Used wherever a sign-in email has just been sent: the login page and the
- * confirmation shown after applying for membership.
- */
+/** Signs in on this device with the code from a sign-in email, e.g. on login or after applying. */
 const LoginOtpForm: FC<LoginOtpFormProps> = ({ email }) => {
     const { language } = useUserContext();
     const [code, setCode] = useState("");

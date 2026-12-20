@@ -1,8 +1,6 @@
 import { Language } from "../../../prisma/generated/enums";
 
-/**
- * Strings shared by every surface that starts a membership renewal.
- */
+// Strings shared by every surface that starts a membership renewal
 const LanguageTranslations = {
     renewMembership: {
         [Language.english]: "Renew membership",

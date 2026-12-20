@@ -4,12 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 
-/**
- * Extracts the text of a PDF with pdftotext.
- * The PDF is passed as a file rather than on stdin: Poppler's pdftotext reads stdin,
- * but the older Xpdf build bundled with Git for Windows does not, and on Windows it is
- * often the first pdftotext on the PATH. Both accept a file and write to stdout via "-".
- */
+// Passes the PDF as a file, not on stdin: the Xpdf pdftotext bundled with Git for Windows,
+// often first on the PATH there, can't read stdin.
 function pdfToText(pdf: Buffer) {
     const directory = mkdtempSync(join(tmpdir(), "e2e-print-"));
     try {

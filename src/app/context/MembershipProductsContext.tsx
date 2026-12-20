@@ -10,10 +10,7 @@ export type MembershipProduct = Prisma.MembershipGetPayload<{
 }>;
 
 interface MembershipProductsContextValue {
-    /**
-     * Every membership product the organization offers. Exposed as a promise so
-     * only components that `use()` it suspend, not the whole page.
-     */
+    // A promise, so only components that `use()` it suspend, not the whole page
     membershipProductsPromise: Promise<MembershipProduct[]>;
 }
 

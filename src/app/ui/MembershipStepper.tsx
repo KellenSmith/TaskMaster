@@ -50,10 +50,7 @@ const MembershipStepIcon = ({ active, completed, icon }: StepIconProps) => {
     );
 };
 
-/**
- * Label and hint for the "pay" step, derived from what the organization actually
- * offers so the stepper never promises a fee that does not exist or hides one that does.
- */
+// Follows what the organization actually offers, so it never promises or hides a fee
 export const getPayStepCopy = (
     products: MembershipProduct[],
     language: Language,
@@ -86,11 +83,8 @@ interface MembershipStepperProps {
     activeStep: number;
 }
 
-/**
- * The four-step membership process: apply, review, pay, active. Shown to
- * applicants and not-yet-active members so they always know where they are.
- * Suspends on the membership products promise; mount inside a Suspense boundary.
- */
+// Apply, review, pay, active: shows applicants and inactive members where they are.
+// Suspends on the membership products promise, so mount it inside a Suspense boundary.
 const MembershipStepper: FC<MembershipStepperProps> = ({ activeStep }) => {
     const { language } = useUserContext();
     const { membershipProductsPromise } = useMembershipProductsContext();

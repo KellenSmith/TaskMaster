@@ -60,10 +60,7 @@ const TierDescription = ({ description }: { description: string }) => {
     );
 };
 
-/**
- * Lets a member pick which membership tier to renew into when the
- * organization offers more than one.
- */
+/** Lets a member pick which tier to renew into when the organization offers several. */
 const MembershipTierDialog = ({
     open,
     products,

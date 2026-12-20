@@ -3,11 +3,8 @@ import { Prisma } from "../../../prisma/generated/browser";
 import { UserStatus } from "../../../prisma/generated/enums";
 import { isMemberBlacklisted, isMembershipExpired } from "../utils";
 
-/**
- * Default number of days before expiry at which a membership counts as "expiring soon".
- * Used when OrganizationSettings.remind_membership_expires_in_days is not set.
- * Shared with the expiry-reminder cron so the two never disagree.
- */
+// "Expiring soon" window when remind_membership_expires_in_days is unset.
+// Shared with the expiry-reminder cron so the two never disagree.
 export const DEFAULT_REMIND_MEMBERSHIP_EXPIRES_IN_DAYS = 7;
 
 export const MembershipState = {
