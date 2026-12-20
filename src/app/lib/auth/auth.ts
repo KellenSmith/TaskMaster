@@ -10,7 +10,7 @@ import { createElement } from "react";
 import SignInEmailTemplate from "../mail-service/mail-templates/SignInEmailTemplate";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
 import { deleteLoginOtp, issueLoginOtp, redeemLoginOtp } from "./login-otp-helpers";
-import { isMemberBlacklisted } from "../utils";
+import { isMemberBlacklisted, getRelativeUrl } from "../utils";
 import { LoginWithOtpSchema } from "../zod-schemas";
 import GlobalConstants from "../../GlobalConstants";
 
@@ -117,6 +117,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
     pages: {
         // Our own page instead of Auth.js's default, e.g. for a link already used by entering the code
-        error: `/${GlobalConstants.LOGIN}/${GlobalConstants.LOGIN_ERROR}`,
+        error: getRelativeUrl([GlobalConstants.LOGIN, GlobalConstants.AUTH_ERROR]),
     },
 });
