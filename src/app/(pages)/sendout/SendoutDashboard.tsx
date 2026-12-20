@@ -47,9 +47,8 @@ const SendoutDashboard: FC<SendoutPageProps> = ({ newsLetterJobsPromise }: Sendo
     const { language } = useUserContext();
     const [sendTo, setSendTo] = useState(sendToOptions.ALL[language]);
     const [recipientCount, setRecipientCount] = useState<number>(0);
-    // The outcome of the most expensive action in the app stays on screen. A toast
-    // fades, and an admin unsure whether it went out presses Send again. An immediate
-    // send also leaves no job row, so this panel is the only record of it.
+    // Stays on screen: a faded toast makes admins press Send again, and an immediate
+    // send leaves no job row, so this is the only record of it.
     const [sentMessage, setSentMessage] = useState<string | null>(null);
     const [sentDetails, setSentDetails] = useState<{ recipientCount: number; queued: boolean }>({
         recipientCount: 0,

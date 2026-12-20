@@ -22,11 +22,8 @@ interface ConfirmDialogProps {
     isPending?: boolean;
 }
 
-/**
- * "Are you sure?" dialog with Proceed / Cancel, for callers that trigger a
- * confirmation from something other than a button click (e.g. a form submit).
- * ConfirmButton renders the same dialog with the trigger button built in.
- */
+// "Are you sure?" for triggers other than a button click, e.g. a form submit.
+// ConfirmButton renders the same dialog with its own trigger button.
 const ConfirmDialog: FC<ConfirmDialogProps> = ({
     open,
     text,

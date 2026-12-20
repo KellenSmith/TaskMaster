@@ -44,12 +44,8 @@ interface FormDialogProps {
     maxWidth?: DialogProps["maxWidth"];
 }
 
-/**
- * Dialog wrapper for Form. Owns the dismissal policy so no call site has to:
- * a pristine form closes on Cancel, backdrop or Escape like any modal, but a
- * form with unsaved input asks "Discard changes?" first. Forms inside register
- * their own dirty check through FormDirtyContext.
- */
+// Dialog wrapper for Form: closes freely when pristine, but asks "Discard changes?"
+// when a form inside (registered via FormDirtyContext) has unsaved input.
 const FormDialog: FC<FormDialogProps> = ({
     open,
     onClose,

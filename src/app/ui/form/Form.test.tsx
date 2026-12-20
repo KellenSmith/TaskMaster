@@ -149,9 +149,8 @@ describe("Form file uploads", () => {
             ...props,
         });
 
-    // jsdom's FormData reads a file input's selection from jsdom's internal object,
-    // which userEvent.upload never reaches (it redefines `files` on the DOM wrapper).
-    // Push the file into that internal list so `new FormData(form)` sees it.
+    // jsdom's FormData reads files from an internal list that userEvent.upload never
+    // fills, so push the file there for `new FormData(form)` to see it.
     const jsdomImpl = (wrapper: object) => {
         const implSymbol = Object.getOwnPropertySymbols(wrapper).find(
             (symbol) => symbol.description === "impl",

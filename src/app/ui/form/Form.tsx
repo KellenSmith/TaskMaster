@@ -137,10 +137,8 @@ const Form: FC<FormProps> = ({
     );
     const router = useRouter();
 
-    // Dirty tracking for FormDialog. Snapshot the values when editing starts and
-    // diff on demand. Comparing FormData covers every field type, including the
-    // hidden inputs that Autocomplete, the date pickers and the rich text editor
-    // set programmatically without firing input events.
+    // Dirty tracking for FormDialog. Comparing FormData snapshots also catches hidden
+    // inputs that Autocomplete, date pickers and rich text set without input events.
     const formRef = useRef<HTMLFormElement>(null);
     const snapshotRef = useRef<string | null>(null);
     const dirtyContext = useContext(FormDirtyContext);
@@ -239,9 +237,8 @@ const Form: FC<FormProps> = ({
         return formData;
     };
 
-    // Validation runs before upload, while file fields still hold a File rather than
-    // the URL the schema expects. Drop those entries; the files themselves are checked
-    // by uploadFileAndGetUrl and the URL is re-validated on the server.
+    // File fields still hold a File, not the URL the schema expects, so skip them here:
+    // uploadFileAndGetUrl checks the file and the server re-validates the URL.
     const withoutFiles = (formData: FormData): FormData => {
         const copy = new FormData();
         for (const [key, value] of formData.entries())
