@@ -10,6 +10,7 @@ import {
     UserRole,
 } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/client";
+import { formatLoginOtp, LOGIN_OTP_ALPHABET, LOGIN_OTP_LENGTH } from "./auth/login-otp-format";
 import { dateDisplayFormat } from "../context/LocalizationContext";
 
 dayjs.extend(customParseFormat);
@@ -319,6 +320,26 @@ export const MembershipApplicationSchema = UserCreateSchema.extend({
 
 export const LoginSchema = z.object({
     email: z.email().toLowerCase(),
+});
+
+// Accepts the code however it was typed (any case, with or without the dash or spaces) and
+// outputs the canonical "XXXX-XXXX" form that login OTPs are hashed in.
+export const LoginWithOtpSchema = z.object({
+    email: z.email().toLowerCase(),
+    code: z
+        .string()
+        // Bounds untrusted input before normalising it: allows one separator per character
+        .max(LOGIN_OTP_LENGTH * 2)
+        .transform((value) => value.toUpperCase().replace(/[\s-]/g, ""))
+        .pipe(
+            z
+                .string()
+                .regex(
+                    new RegExp(`^[${LOGIN_OTP_ALPHABET}]{${LOGIN_OTP_LENGTH}}$`),
+                    "Invalid code",
+                ),
+        )
+        .transform(formatLoginOtp),
 });
 
 export const UpdateTextContentSchema = z.object({ text: z.string() });

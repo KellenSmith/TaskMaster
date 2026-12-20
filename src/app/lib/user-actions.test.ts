@@ -4,6 +4,8 @@ import type { TransactionClient } from "../../test/types/test-types";
 import GlobalConstants from "../GlobalConstants";
 import { revalidateTag } from "next/cache";
 import { signIn, signOut } from "./auth/auth";
+import { AccessDenied, CredentialsSignin } from "@auth/core/errors";
+import { redirect } from "next/navigation";
 import { sendMail } from "./mail-service/mail-service";
 import { getOrganizationSettings } from "./organization-settings-helpers";
 import { getMembershipProduct } from "./user-membership-helpers";
@@ -31,6 +33,11 @@ vi.mock("./auth/auth", () => ({
     signIn: vi.fn(),
     signOut: vi.fn(),
 }));
+// The real package can't load under Vitest. It re-exports these classes from @auth/core.
+vi.mock("next-auth", async () => {
+    const { AuthError, CredentialsSignin } = await import("@auth/core/errors");
+    return { AuthError, CredentialsSignin };
+});
 vi.mock("./organization-settings-helpers", () => ({
     getOrganizationSettings: vi.fn(),
 }));
@@ -238,15 +245,6 @@ describe("user-actions", () => {
             vi.mocked(mockContext.prisma.$transaction).mockImplementation(async (callback) =>
                 callback(tx),
             );
-            vi.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue({
-                id: "user-1",
-                email: "apply@example.com",
-                user_membership: {
-                    id: "membership-1",
-                    user_id: "user-1",
-                    membership_id: "membership-basic",
-                },
-            } as any);
 
             const formData = buildFormData({
                 email: "apply@example.com",
@@ -258,7 +256,7 @@ describe("user-actions", () => {
             expect(vi.mocked(signIn)).toHaveBeenCalledWith("email", {
                 email: "apply@example.com",
                 callback: "/login",
-                redirectTo: "/",
+                redirectTo: "/login",
                 redirect: false,
             });
             expect(vi.mocked(sendMail)).not.toHaveBeenCalled();
@@ -302,41 +300,6 @@ describe("user-actions", () => {
             expect(result).toBe("A user with this nickname already exists.");
             expect(vi.mocked(signIn)).not.toHaveBeenCalled();
             expect(vi.mocked(sendMail)).not.toHaveBeenCalled();
-        });
-        it("does not allow a blacklisted member to submit an application", async () => {
-            vi.mocked(prisma.user.findUnique).mockResolvedValue({
-                ...testdata.user,
-                blacklist_entry: { expires_at: null },
-            } as any);
-
-            const formData = buildFormData({
-                email: "apply@example.com",
-                nickname: "taken-name",
-                member_application_prompt: "I want to join",
-            });
-
-            await expect(userActions.submitMemberApplication(formData)).rejects.toThrow(
-                "Blacklisted user Test User with email test@example.com tried to submit an application.",
-            );
-        });
-
-        it("does not block applications when blacklist entry has expired", async () => {
-            vi.mocked(prisma.user.findUnique).mockResolvedValue({
-                ...testdata.user,
-                blacklist_entry: { expires_at: new Date("2000-01-01T00:00:00.000Z") },
-            } as any);
-            vi.mocked(getOrganizationSettings).mockResolvedValue({
-                member_application_prompt: "Tell us more",
-            } as any);
-
-            const formData = buildFormData({
-                email: "apply@example.com",
-                nickname: "candidate",
-            });
-
-            await expect(userActions.submitMemberApplication(formData)).resolves.toBe(
-                "Motivation required.",
-            );
         });
     });
 
@@ -500,100 +463,84 @@ describe("user-actions", () => {
     });
 
     describe("login", () => {
-        it("signs in existing members", async () => {
-            vi.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue({
-                id: "user-1",
-                email: "member@example.com",
-                role: UserRole.member,
-                status: UserStatus.validated,
-                user_membership: {
-                    id: "membership-1",
-                    user_id: "user-1",
-                    membership_id: "membership-basic",
-                },
-            } as any);
-            const formData = buildFormData({ email: "member@example.com" });
-
-            await userActions.login(formData);
-
-            expect(prisma.user.findUniqueOrThrow).toHaveBeenCalledWith({
-                where: { email: "member@example.com" },
-                include: { user_membership: true, blacklist_entry: true },
-            });
-            expect(vi.mocked(signIn)).toHaveBeenCalledWith("email", {
-                email: "member@example.com",
-                callback: "/login",
-                redirectTo: "/profile",
-                redirect: false,
-            });
-        });
-
-        it("does not allow blacklisted users to log in", async () => {
-            vi.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue({
-                ...testdata.user,
-                blacklist_entry: { expires_at: null },
-            } as any);
-
+        it("sends a magic link that lands on the login page", async () => {
             await expect(
-                userActions.login(buildFormData({ email: "member@example.com" })),
-            ).rejects.toThrow("Blacklisted user Test User - test-user-id tried to log in.");
-        });
-
-        it("allows log in when blacklist entry has expired", async () => {
-            vi.mocked(prisma.user.findUniqueOrThrow).mockResolvedValue({
-                ...testdata.user,
-                email: "member@example.com",
-                role: UserRole.member,
-                status: UserStatus.validated,
-                user_membership: {
-                    id: "membership-1",
-                    user_id: "test-user-id",
-                    membership_id: "membership-basic",
-                },
-                blacklist_entry: {
-                    expires_at: new Date("2000-01-01T00:00:00.000Z"),
-                },
-            } as any);
-
-            await expect(
-                userActions.login(buildFormData({ email: "member@example.com" })),
+                userActions.login(buildFormData({ email: "Member@Example.com" })),
             ).resolves.toBeUndefined();
 
             expect(vi.mocked(signIn)).toHaveBeenCalledWith("email", {
                 email: "member@example.com",
                 callback: "/login",
-                redirectTo: "/profile",
+                redirectTo: "/login",
                 redirect: false,
             });
+        });
+
+        it("returns failed login message when the signIn callback refuses the email", async () => {
+            vi.mocked(signIn).mockRejectedValue(new AccessDenied());
+
+            await expect(
+                userActions.login(buildFormData({ email: "member@example.com" })),
+            ).resolves.toBe(
+                "Failed to log in. If you are not already a member, you can apply for membership.",
+            );
         });
 
         it("rejects invalid login input", async () => {
             const formData = buildFormData({ email: "not-an-email" });
 
             await expect(userActions.login(formData)).rejects.toThrow();
-            expect(prisma.user.findUniqueOrThrow).not.toHaveBeenCalled();
+            expect(vi.mocked(signIn)).not.toHaveBeenCalled();
         });
 
-        it("re-throws generic errors", async () => {
-            vi.mocked(prisma.user.findUniqueOrThrow).mockRejectedValue(new Error("Database down"));
+        it("re-throws unexpected errors", async () => {
+            vi.mocked(signIn).mockRejectedValue(new Error("Database down"));
             const formData = buildFormData({ email: "member@example.com" });
 
             await expect(userActions.login(formData)).rejects.toThrow("Database down");
         });
+    });
 
-        it("returns failed login message when user is not found", async () => {
-            const notFoundError = new Prisma.PrismaClientKnownRequestError("Not found", {
-                code: prismaErrorCodes.resultNotFound,
-                clientVersion: "7.4.2",
-            });
-            vi.mocked(prisma.user.findUniqueOrThrow).mockRejectedValue(notFoundError);
-            const formData = buildFormData({ email: "member@example.com" });
+    describe("loginWithOtp", () => {
+        const otpFormData = () => buildFormData({ email: "Member@Example.com", code: "abcd efgh" });
 
-            const result = await userActions.login(formData);
-
-            expect(result).toBe(
-                "Failed to log in. If you are not already a member, you can apply for membership.",
+        it("signs in with the normalised credentials, then redirects to the login page", async () => {
+            await expect(userActions.loginWithOtp(otpFormData())).rejects.toThrow(
+                "Redirect called",
             );
+
+            expect(vi.mocked(signIn)).toHaveBeenCalledWith(GlobalConstants.LOGIN_OTP, {
+                email: "member@example.com",
+                code: "ABCD-EFGH",
+                redirect: false,
+            });
+            expect(vi.mocked(redirect)).toHaveBeenCalledWith("/login");
+        });
+
+        it.each([
+            ["a rejected code", new CredentialsSignin()],
+            ["a member who may no longer sign in", new AccessDenied()],
+        ])("returns a localized error without redirecting for %s", async (_, error) => {
+            vi.mocked(signIn).mockRejectedValue(error);
+
+            await expect(userActions.loginWithOtp(otpFormData())).resolves.toBe(
+                "That code didn't work. Check it and try again, or send a new email.",
+            );
+            expect(vi.mocked(redirect)).not.toHaveBeenCalled();
+        });
+
+        it("re-throws unexpected errors", async () => {
+            vi.mocked(signIn).mockRejectedValue(new Error("Database down"));
+
+            await expect(userActions.loginWithOtp(otpFormData())).rejects.toThrow("Database down");
+            expect(vi.mocked(redirect)).not.toHaveBeenCalled();
+        });
+
+        it("rejects invalid input without signing in", async () => {
+            const formData = buildFormData({ email: "member@example.com", code: "ABC" });
+
+            await expect(userActions.loginWithOtp(formData)).rejects.toThrow();
+            expect(vi.mocked(signIn)).not.toHaveBeenCalled();
         });
     });
 

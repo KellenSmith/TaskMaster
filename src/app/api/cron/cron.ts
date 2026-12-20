@@ -32,6 +32,22 @@ export const purgeStaleMembershipApplications = async (): Promise<void> => {
     }
 };
 
+export const purgeExpiredLoginOtps = async (): Promise<void> => {
+    /**
+     * Purge login OTPs that have expired, whether or not they were ever used
+     */
+    try {
+        const deleteExpiredResult = await prisma.loginOtp.deleteMany({
+            where: { expires_at: { lt: dayjs.utc().toDate() } },
+        });
+        console.log(`Purged ${deleteExpiredResult.count} expired login OTP(s)`);
+    } catch (error) {
+        if (error instanceof Error)
+            console.error(`Error when purging expired login OTPs: ${error.message}`);
+        throw error;
+    }
+};
+
 export const expiringMembershipMaintenance = async (): Promise<void> => {
     /**
      * Send reminders to members whose membership expires in "reminderDays" days from now

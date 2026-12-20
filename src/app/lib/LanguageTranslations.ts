@@ -27,6 +27,11 @@ const LanguageTranslations = {
         [Language.english]:
             "Failed to log in. If you are not already a member, you can apply for membership.",
     },
+    loginOtpRejected: {
+        [Language.swedish]:
+            "Koden fungerade inte. Kontrollera den och försök igen, eller skicka ett nytt mejl.",
+        [Language.english]: "That code didn't work. Check it and try again, or send a new email.",
+    },
     swedbankPayNotConfigured: {
         [Language.english]: "Swedbank Pay is not configured. Products and orders can only be free.",
         [Language.swedish]:

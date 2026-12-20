@@ -1,20 +1,23 @@
 import { FC } from "react";
-import { Text, Section, Button, Hr, Img } from "@react-email/components";
+import { Text, Section, Button, Hr } from "@react-email/components";
 import MailTemplate from "./MailTemplate";
 import mailTheme from "../mail-theme";
-import QRCode from "qrcode";
+import { LOGIN_OTP_TTL_MINUTES } from "../../auth/login-otp-format";
 
 /**
  * Props for the SignInEmailTemplate component.
  * @property email - The email address of the user signing in.
  * @property url - The magic link URL for authentication.
+ * @property code - One-time code to type on the device that requested the sign-in.
+ *   Omitted when no code was issued.
  */
 interface ISignInEmailTemplateProps {
     email: string;
     url: string;
+    code?: string | null;
 }
 
-const SignInEmailTemplate: FC<ISignInEmailTemplateProps> = async ({ email, url }) => {
+const SignInEmailTemplate: FC<ISignInEmailTemplateProps> = ({ email, url, code }) => {
     return (
         <MailTemplate>
             <Section style={{ textAlign: "center", marginBottom: "32px" }}>
@@ -49,15 +52,30 @@ const SignInEmailTemplate: FC<ISignInEmailTemplateProps> = async ({ email, url }
                 </Button>
             </Section>
 
-            <Section style={{ textAlign: "center" }}>
-                <Text>Or scan this QR code to sign in on another device:</Text>
-                <Img
-                    alt={process.env.NEXT_PUBLIC_ORG_NAME}
-                    height={250}
-                    style={{ margin: "0 auto", display: "block" }}
-                    src={await QRCode.toDataURL(url)}
-                />
-            </Section>
+            {/* Kept below the button so the code doesn't appear in inbox/lock-screen previews */}
+            {code && (
+                <Section style={{ textAlign: "center" }}>
+                    <Text
+                        style={{
+                            ...mailTheme.typography.body1,
+                            marginBottom: "8px",
+                        }}
+                    >
+                        Signing in on a different device, like a laptop? Enter this code on the
+                        sign-in page there:
+                    </Text>
+                    <Text
+                        style={{
+                            ...mailTheme.typography.h5,
+                            fontFamily: "monospace",
+                            letterSpacing: "4px",
+                            margin: "0",
+                        }}
+                    >
+                        {code}
+                    </Text>
+                </Section>
+            )}
 
             <Hr
                 style={{
@@ -97,6 +115,26 @@ const SignInEmailTemplate: FC<ISignInEmailTemplateProps> = async ({ email, url }
                 >
                     • The link can only be used once
                 </Text>
+                {code && (
+                    <>
+                        <Text
+                            style={{
+                                ...mailTheme.typography.body2,
+                                marginBottom: "8px",
+                            }}
+                        >
+                            {`• The code expires in ${LOGIN_OTP_TTL_MINUTES} minutes and can only be used once`}
+                        </Text>
+                        <Text
+                            style={{
+                                ...mailTheme.typography.body2,
+                                marginBottom: "8px",
+                            }}
+                        >
+                            {"• Never share this code with anyone. We will never ask you for it"}
+                        </Text>
+                    </>
+                )}
                 <Text
                     style={{
                         ...mailTheme.typography.body2,

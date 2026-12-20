@@ -16,7 +16,7 @@ This document is the executable specification for the headless Playwright end-to
 
 - Base URL: `http://localhost:3001`
 - App startup: `next dev` via Playwright `webServer`, using a separate `.next-e2e` build directory
-- Auth: real email magic-link flow for first-time user sign in and login recovery
+- Auth: real email magic-link flow for first-time user sign in and login recovery, and the login OTP from the same email (Flow 18)
 - Mail capture: one JSON file per message in `.e2e-mail`
 - DB reset: `prisma migrate reset --force` before each run, only when `E2E_ALLOW_DATABASE_RESET=1` is set. This erases the database in `DIRECT_DATABASE_URL`.
 - Blob uploads: real dev blob store; tests register their own uploads for cleanup with the `trackBlob` fixture
@@ -516,6 +516,38 @@ Assertions:
 
 ---
 
+### Flow 18: Sign in with the code from the sign-in email
+
+**Status: Implemented** in `e2e/18-login-with-otp.spec.ts`.
+
+This covers signing in on a device where the member can't open the email's link, such as a laptop when the email is read on a phone. The member types the code from the email on the device where they asked to sign in.
+
+Preconditions:
+- A validated member without a membership exists.
+- The member is not signed in.
+
+Steps:
+1. Open the login page and request a sign-in email.
+2. Enter a wrong code.
+3. Reload the page.
+4. Enter the code from the email, in lower case and without the dash.
+5. Log out.
+6. Open the sign-in link from the same email.
+
+Expected results:
+- The member receives one email containing both a sign-in link and a code.
+- The wrong code is rejected and the member stays on the code step.
+- Reloading keeps the page on the code step.
+- The right code signs the member in on the device that requested it, however the code is typed.
+- The sign-in link from the same email no longer works once the code has been used.
+
+Assertions:
+- The wrong code shows the "code didn't work" message.
+- After the right code, the profile page renders valid-status information.
+- The used sign-in link lands on the login error page with the "link no longer works" message.
+
+---
+
 ## 5. Action and support split
 
 The following mapping is required for implementation:
@@ -525,7 +557,7 @@ The following mapping is required for implementation:
 - `e2e/actions/members/*.ts` covers validation, creation, and printing.
 - `e2e/actions/calendar/*.ts` and `e2e/actions/calendar-post/*.ts` cover event, task, ticket, participant and reserve flows.
 - `e2e/actions/order/pay-order.ts` covers the Swedbank Pay + Swish flow.
-- `e2e/support/mail/read-mail.ts` extracts the correct URLs from fake mail.
+- `e2e/support/mail/read-mail.ts` extracts the correct URLs and login OTPs from fake mail.
 - `e2e/support/db/seed.ts` provides reusable test data factories.
 - `e2e/support/auth/session.ts` mints sessions where that is simpler than magic-link login.
 
@@ -535,7 +567,7 @@ The implementation is accepted when:
 
 - Every UAT flow above is represented by a concrete Playwright test or small test group.
 - No spec contains direct selector logic beyond the action layer.
-- Mail assertions check the recipient and, where the mail carries a link, the link's presence. Email body content is not checked.
+- Mail assertions check the recipient and, where the mail carries a link, the link's presence. Email body content is not checked, except for reading the login OTP that Flow 18 types in.
 - All flows can run locally with a reset DB and fake mail transport.
 - The first bootstrap flow passes before any other flow is run.
 

@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import type { Session, User } from "next-auth";
 import type { JWT } from "@auth/core/jwt";
+import Credentials from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "../../../prisma/prisma-client";
 import { sendMail } from "../mail-service/mail-service";
@@ -8,6 +9,10 @@ import "./auth-types";
 import { createElement } from "react";
 import SignInEmailTemplate from "../mail-service/mail-templates/SignInEmailTemplate";
 import { UserRole, UserStatus } from "../../../prisma/generated/enums";
+import { deleteLoginOtp, issueLoginOtp, redeemLoginOtp } from "./login-otp-helpers";
+import { isMemberBlacklisted } from "../utils";
+import { LoginWithOtpSchema } from "../zod-schemas";
+import GlobalConstants from "../../GlobalConstants";
 
 const EMAIL_FROM = process.env.EMAIL;
 if (!EMAIL_FROM) {
@@ -30,10 +35,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 identifier: string;
                 url: string;
             }) => {
+                // Issued here so the cooldown also covers Auth.js's own sign-in endpoint. Within
+                // it, LoginOtpCooldownError means no email is sent; the last one's code still works.
+                const code = await issueLoginOtp(email);
                 try {
                     const mailContent = createElement(SignInEmailTemplate, {
                         email,
                         url,
+                        code,
                     });
                     await sendMail(
                         [email],
@@ -46,9 +55,42 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 }
             },
         },
+        // Sign in on the device that requested the email, by typing the code from it
+        Credentials({
+            id: GlobalConstants.LOGIN_OTP,
+            name: "Login OTP",
+            credentials: {
+                email: { label: "Email", type: "email" },
+                code: { label: "Code", type: "text" },
+            },
+            authorize: async (credentials) => {
+                // Revalidate input with zod schema - don't trust the client
+                const parsed = LoginWithOtpSchema.safeParse(credentials);
+                if (!parsed.success) return null;
+                // Returns the user including `email`, which the signIn callback requires
+                return redeemLoginOtp(parsed.data.email, parsed.data.code);
+            },
+        }),
     ],
+    events: {
+        // One email, one sign-in: using the magic link deletes the code from the same email.
+        // (Redeeming the code removes the magic link, see redeemLoginOtp.)
+        async signIn({ user, account }) {
+            if (account?.provider === "email" && user.id) await deleteLoginOtp(user.id);
+        },
+    },
     session: { strategy: "jwt" },
     callbacks: {
+        // Only existing, non-blacklisted members may sign in. Runs before a link is sent and again
+        // on redemption, so calling /api/auth/signin/email directly can't create users.
+        async signIn({ user }) {
+            if (!user.email) return false;
+            const existingUser = await prisma.user.findUnique({
+                where: { email: user.email },
+                select: { blacklist_entry: true },
+            });
+            return !!existingUser && !isMemberBlacklisted(existingUser);
+        },
         async jwt({ token, user }: { token: JWT; user?: User | null }) {
             // Hydrate token once at login. For subsequent requests, keep token as-is
             // to avoid repeated database reads.
@@ -73,5 +115,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             return session;
         },
     },
-    // TODO: Configure branded page for invalid sign in link
+    pages: {
+        // Our own page instead of Auth.js's default, e.g. for a link already used by entering the code
+        error: `/${GlobalConstants.LOGIN}/${GlobalConstants.LOGIN_ERROR}`,
+    },
 });

@@ -8,8 +8,8 @@ See `.env.example` for a template you can copy.
 
 - ACCELERATE_DATABASE_URL: Prisma Accelerate URL for application runtime (for example, a `prisma://...` URL)
 - DIRECT_DATABASE_URL: Direct Postgres connection string used by Prisma CLI for migrate/introspection and as a runtime fallback when `ACCELERATE_DATABASE_URL` is not an Accelerate URL
-- AUTH_SECRET: Secret for signing Auth.js JWTs
-- EMAIL: From-address used to send magic links (must match your SMTP auth)
+- AUTH_SECRET: Secret for signing Auth.js JWTs. Also keys the hashes of login OTPs, so changing it invalidates any codes issued in the last 15 minutes.
+- EMAIL: From-address used to send sign-in emails (must match your SMTP auth)
 - EMAIL_PASSWORD: SMTP password or app-specific password
 - SMTP_HOST: SMTP server hostname
 - SMTP_PORT: SMTP port (e.g. 587)

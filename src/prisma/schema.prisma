@@ -108,6 +108,7 @@ model User {
   user_membership        UserMembership?
   accounts               Account[]
   sessions               Session[]
+  login_otp              LoginOtp?
   // Profile
   nickname               String             @unique @default(uuid())
   first_name             String?
@@ -365,6 +366,19 @@ model Session {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("sessions")
+}
+
+// One-time code included in the sign-in email, typed on the device that requested
+// the sign-in. At most one per user: a new sign-in email replaces it, and using it deletes it.
+// Only the HMAC of the code is stored, never the code itself.
+model LoginOtp {
+  user_id         String   @id
+  user            User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  code_hash       String
+  failed_attempts Int      @default(0)
+  expires_at      DateTime
+
+  @@map("login_otps")
 }
 
 enum Language {

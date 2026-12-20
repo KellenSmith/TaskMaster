@@ -3,6 +3,10 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { JSDOM } from "jsdom";
 import { z } from "zod";
+import {
+    LOGIN_OTP_ALPHABET,
+    LOGIN_OTP_GROUP_LENGTH,
+} from "../../../src/app/lib/auth/login-otp-format";
 
 const capturedMailSchema = z.object({
     recipients: z.array(z.string()),
@@ -65,4 +69,25 @@ export function getSignInLink(message: CapturedMail): string {
     });
     if (!link) throw new Error("Captured mail has no local sign-in callback link.");
     return link;
+}
+
+// Login OTPs are "XXXX-XXXX", from an alphabet without 0, 1, I, L or O
+const CODE_GROUP = `[${LOGIN_OTP_ALPHABET}]{${LOGIN_OTP_GROUP_LENGTH}}`;
+const LOGIN_OTP_PATTERN = new RegExp(`\\b${CODE_GROUP}-${CODE_GROUP}\\b`, "g");
+
+export function getLoginOtp(message: CapturedMail): string {
+    if (!message.html) throw new Error("Captured mail has no HTML body.");
+    // Read text nodes one by one: body.textContent runs neighbouring elements together
+    // (e.g. "ABCD-EFGHSecurity Information"), which would defeat the word boundaries.
+    const { window } = new JSDOM(message.html);
+    const walker = window.document.createTreeWalker(
+        window.document.body,
+        window.NodeFilter.SHOW_TEXT,
+    );
+    const textNodes: string[] = [];
+    while (walker.nextNode()) textNodes.push(walker.currentNode.textContent ?? "");
+    const codes = [...new Set(textNodes.join(" ").match(LOGIN_OTP_PATTERN))];
+    if (codes.length !== 1)
+        throw new Error(`Expected one login OTP in the mail, found ${codes.length}.`);
+    return codes[0];
 }
