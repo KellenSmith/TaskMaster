@@ -1,4 +1,4 @@
-import { Button, Text } from "@react-email/components";
+import { MailButton, MailText } from "./MailElements";
 import MailTemplate from "./MailTemplate";
 import { FC } from "react";
 import GlobalConstants from "../../../GlobalConstants";
@@ -12,14 +12,14 @@ interface EventCancelledTemplateProps {
 const EventCancelledTemplate: FC<EventCancelledTemplateProps> = ({ event }) => {
     return (
         <MailTemplate>
-            <Text>{`The event ${event.title} has been cancelled. Go to the event for more details.`}</Text>
-            <Button
+            <MailText>{`The event ${event.title} has been cancelled. Go to the event for more details.`}</MailText>
+            <MailButton
                 href={getAbsoluteUrl([GlobalConstants.CALENDAR_POST], {
                     [GlobalConstants.EVENT_ID]: event.id,
                 })}
             >
                 View Event
-            </Button>
+            </MailButton>
         </MailTemplate>
     );
 };

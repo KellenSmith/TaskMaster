@@ -1,4 +1,4 @@
-import { Button, Text } from "@react-email/components";
+import { MailButton, MailText } from "./MailElements";
 import MailTemplate from "./MailTemplate";
 import { FC } from "react";
 import { formatPrice } from "../../../ui/utils";
@@ -20,34 +20,34 @@ interface IOrderConfirmationTemplateProps {
 const OrderConfirmationTemplate: FC<IOrderConfirmationTemplateProps> = ({ order }) => {
     return (
         <MailTemplate>
-            <Text>{`Your order has been completed successfully!`}</Text>
-            <Text>Order ID: {order.id}</Text>
-            <Text>Order Details:</Text>
+            <MailText>{`Your order has been completed successfully!`}</MailText>
+            <MailText>Order ID: {order.id}</MailText>
+            <MailText>Order Details:</MailText>
             {order.order_items.map((item, index) => (
                 <div key={index} style={{ marginLeft: "20px", marginBottom: "10px" }}>
-                    <Text>
+                    <MailText>
                         • {item.product.name} (Quantity: {item.quantity}) -{" "}
                         {formatPrice(item.price)} SEK
-                    </Text>
+                    </MailText>
                     {item.product.description && (
-                        <Text style={{ marginLeft: "20px", fontSize: "14px", color: "#666" }}>
+                        <MailText style={{ marginLeft: "20px", fontSize: "14px", color: "#666" }}>
                             {item.product.description}
-                        </Text>
+                        </MailText>
                     )}
                 </div>
             ))}
-            <Text style={{ fontWeight: "bold", marginTop: "20px" }}>
+            <MailText style={{ fontWeight: "bold", marginTop: "20px" }}>
                 Total: {formatPrice(order.total_amount)} SEK
-            </Text>
-            <Text style={{ marginTop: "20px" }}>Thank you for your purchase!</Text>
-            <Text>{`If you have any questions or concerns, don't hesitate to contact us at ${process.env.EMAIL}.`}</Text>
-            <Text>Go to your order to check its status</Text>
-            <Button
+            </MailText>
+            <MailText style={{ marginTop: "20px" }}>Thank you for your purchase!</MailText>
+            <MailText>{`If you have any questions or concerns, don't hesitate to contact us at ${process.env.EMAIL}.`}</MailText>
+            <MailText>Go to your order to check its status</MailText>
+            <MailButton
                 style={mailTheme.components.button}
                 href={getAbsoluteUrl([GlobalConstants.ORDER], { order_id: order.id })}
             >
                 go to order
-            </Button>
+            </MailButton>
         </MailTemplate>
     );
 };

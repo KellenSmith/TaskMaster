@@ -1,4 +1,4 @@
-import { Text, Button } from "@react-email/components";
+import { MailText, MailButton } from "./MailElements";
 import MailTemplate from "./MailTemplate";
 import mailTheme from "../mail-theme";
 import { FC } from "react";
@@ -20,8 +20,8 @@ const OpenEventSpotTemplate: FC<IOpenEventSpotTemplateProps> = ({ event }) => {
 
     return (
         <MailTemplate>
-            <Text>A spot has opened up for the event: {event.title}</Text>
-            <Button
+            <MailText>A spot has opened up for the event: {event.title}</MailText>
+            <MailButton
                 style={mailTheme.components.button}
                 href={getAbsoluteUrl([GlobalConstants.CALENDAR_POST], {
                     [GlobalConstants.EVENT_ID]: event.id,
@@ -29,7 +29,7 @@ const OpenEventSpotTemplate: FC<IOpenEventSpotTemplateProps> = ({ event }) => {
                 })}
             >
                 claim your ticket now!
-            </Button>
+            </MailButton>
         </MailTemplate>
     );
 };

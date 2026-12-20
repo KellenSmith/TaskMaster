@@ -1,6 +1,6 @@
 import MailTemplate from "./MailTemplate";
 import { FC } from "react";
-import { Button, Text } from "@react-email/components";
+import { MailButton, MailText } from "./MailElements";
 
 export type MailButtonLink = {
     buttonName: string;
@@ -19,12 +19,12 @@ const EmailNotificationTemplate: FC<EmailNotificationTemplateProps> = async ({
     return (
         <MailTemplate>
             {message.split("\n").map((line, index) => (
-                <Text key={index}>{line}</Text>
+                <MailText key={index}>{line}</MailText>
             ))}
             {linkButtons?.map((button, index) => (
-                <Button key={index} href={button.url}>
+                <MailButton key={index} href={button.url}>
                     {button.buttonName}
-                </Button>
+                </MailButton>
             ))}
         </MailTemplate>
     );

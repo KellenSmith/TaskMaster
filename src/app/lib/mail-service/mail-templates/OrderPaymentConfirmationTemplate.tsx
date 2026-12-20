@@ -1,4 +1,4 @@
-import { Button, Text } from "@react-email/components";
+import { MailButton, MailText } from "./MailElements";
 import MailTemplate from "./MailTemplate";
 import { FC } from "react";
 import { formatPrice } from "../../../ui/utils";
@@ -20,21 +20,21 @@ interface IOrderConfirmationTemplateProps {
 const OrderPaymentConfirmationTemplate: FC<IOrderConfirmationTemplateProps> = ({ order }) => {
     return (
         <MailTemplate>
-            <Text>{`Payment has been confirmed for the following order:`}</Text>
-            <Text>Order ID: {order.id}</Text>
-            <Text style={{ fontWeight: "bold", marginTop: "20px" }}>
+            <MailText>{`Payment has been confirmed for the following order:`}</MailText>
+            <MailText>Order ID: {order.id}</MailText>
+            <MailText style={{ fontWeight: "bold", marginTop: "20px" }}>
                 Total: {formatPrice(order.total_amount)} SEK ({formatPrice(order.total_vat_amount)}{" "}
                 SEK VAT)
-            </Text>
-            <Text style={{ marginTop: "20px" }}>
+            </MailText>
+            <MailText style={{ marginTop: "20px" }}>
                 Manually validate payment. Then mark the order as paid to complete it.
-            </Text>
-            <Button
+            </MailText>
+            <MailButton
                 style={mailTheme.components.button}
                 href={getAbsoluteUrl([GlobalConstants.ORDER], { order_id: order.id })}
             >
                 go to order
-            </Button>
+            </MailButton>
         </MailTemplate>
     );
 };

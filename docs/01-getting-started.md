@@ -38,6 +38,18 @@ pnpm dev
 
 Visit https://localhost:3000
 
+### Email previews
+
+With the development server running, open https://localhost:3000/dev/email-preview
+to preview templates with sample data. Resize the browser window to change the
+preview width. The preview
+uses the configured database for organization settings and environment values
+such as the organization name and sender address. It does not send email.
+It is unavailable outside development. Browser rendering may differ from email
+clients, so check important changes in actual clients as well.
+Templates use React, HTML tables, and inline styles; they are rendered with
+React DOM for both previews and outgoing messages.
+
 ## Common tasks
 
 - Format: `pnpm format`
