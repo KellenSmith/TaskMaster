@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { clientRedirect } from "../../lib/utils";
 import userEvent from "@testing-library/user-event";
 import { login, loginWithOtp } from "../../lib/user-actions";
@@ -43,6 +43,8 @@ const submitCode = async (code: string) => {
     await userEvent.keyboard(code);
     await userEvent.click(screen.getByRole("button", { name: /sign in with code/i }));
 };
+
+beforeEach(() => sessionStorage.clear());
 
 describe("LoginPage", () => {
     it("reroutes to apply page when button is clicked", async () => {
@@ -141,6 +143,58 @@ describe("LoginPage", () => {
 
             expect(screen.getByRole("textbox", { name: /email/i })).toHaveValue(testEmail);
             expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
+        });
+
+        describe("after a reload", () => {
+            // Unmounts everything, losing component state but not sessionStorage
+            const reload = (authError?: string) => {
+                cleanup();
+                renderLoginPage(authError);
+            };
+
+            it("stays on the code step", async () => {
+                await goToCodeStep();
+
+                reload();
+
+                expect(await screen.findByText("Check your email")).toBeInTheDocument();
+                expect(screen.getByText(new RegExp(testEmail))).toBeInTheDocument();
+            });
+
+            it("shows the email form once the code has expired", async () => {
+                await goToCodeStep();
+                vi.spyOn(Date, "now").mockReturnValue(Date.now() + 16 * 60 * 1000);
+
+                reload();
+
+                expect(
+                    await screen.findByRole("textbox", { name: /email/i }),
+                ).toBeInTheDocument();
+                expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
+            });
+
+            it("shows the email form after going back to send a new email", async () => {
+                await goToCodeStep();
+                await userEvent.click(screen.getByRole("button", { name: /send a new email/i }));
+
+                reload();
+
+                expect(
+                    await screen.findByRole("textbox", { name: /email/i }),
+                ).toBeInTheDocument();
+                expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
+            });
+
+            it("shows a failed sign-in link's error rather than the code step", async () => {
+                await goToCodeStep();
+
+                reload("Verification");
+
+                expect(
+                    await screen.findByText("This sign-in link no longer works"),
+                ).toBeInTheDocument();
+                expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
+            });
         });
     });
 

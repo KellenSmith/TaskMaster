@@ -529,13 +529,15 @@ Preconditions:
 Steps:
 1. Open the login page and request a sign-in email.
 2. Enter a wrong code.
-3. Enter the code from the email, in lower case and without the dash.
-4. Log out.
-5. Open the sign-in link from the same email.
+3. Reload the page.
+4. Enter the code from the email, in lower case and without the dash.
+5. Log out.
+6. Open the sign-in link from the same email.
 
 Expected results:
 - The member receives one email containing both a sign-in link and a code.
 - The wrong code is rejected and the member stays on the code step.
+- Reloading keeps the page on the code step.
 - The right code signs the member in on the device that requested it, however the code is typed.
 - The sign-in link from the same email no longer works once the code has been used.
 

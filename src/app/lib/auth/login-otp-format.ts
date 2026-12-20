@@ -1,6 +1,8 @@
-// The format of the login OTPs, shared by the server (generating and hashing),
-// the Zod schema, the code input on the login page and the E2E tests. Imported by client
+// The format and lifetime of the login OTPs, shared by the server (generating and hashing),
+// the Zod schema, the login page and the E2E tests. Imported by client
 // code, so it must stay free of server-only imports.
+
+export const LOGIN_OTP_TTL_MINUTES = 15;
 
 // Crockford-style alphabet without ambiguous characters (0/O, 1/I/L)
 export const LOGIN_OTP_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

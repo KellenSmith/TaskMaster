@@ -11,9 +11,9 @@ import {
     redeemLoginOtp,
     LOGIN_OTP_MAX_ATTEMPTS,
     LOGIN_OTP_REISSUE_COOLDOWN_SECONDS,
-    LOGIN_OTP_TTL_MINUTES,
     LoginOtpCooldownError,
 } from "./login-otp-helpers";
+import { LOGIN_OTP_TTL_MINUTES } from "./login-otp-format";
 
 const NOW = new Date("2026-12-19T12:00:00.000Z");
 const secondsFromNow = (seconds: number) => new Date(NOW.getTime() + seconds * 1000);

@@ -3,14 +3,17 @@ import { prisma } from "../../../prisma/prisma-client";
 import { Prisma } from "../../../prisma/generated/client";
 import { prismaErrorCodes } from "../../../prisma/prisma-error-codes";
 import { isMemberBlacklisted } from "../utils";
-import { formatLoginOtp, LOGIN_OTP_ALPHABET, LOGIN_OTP_LENGTH } from "./login-otp-format";
+import {
+    formatLoginOtp,
+    LOGIN_OTP_ALPHABET,
+    LOGIN_OTP_LENGTH,
+    LOGIN_OTP_TTL_MINUTES,
+} from "./login-otp-format";
 
 // NOTE: This module must never become a "use server" file. issueLoginOtp returns the
 // plaintext code, so exposing it as a server action would let anyone request a code
 // for any account and read it straight from the response. Likewise, redeemLoginOtp must
 // only be reachable through the Auth.js credentials provider, which issues the session.
-
-export const LOGIN_OTP_TTL_MINUTES = 15;
 
 // Minimum time between sign-in emails to one account, so nobody can flood a member's inbox
 export const LOGIN_OTP_REISSUE_COOLDOWN_SECONDS = 60;

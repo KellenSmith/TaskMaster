@@ -2,7 +2,7 @@ import { FC } from "react";
 import { Text, Section, Button, Hr } from "@react-email/components";
 import MailTemplate from "./MailTemplate";
 import mailTheme from "../mail-theme";
-import { LOGIN_OTP_TTL_MINUTES } from "../../auth/login-otp-helpers";
+import { LOGIN_OTP_TTL_MINUTES } from "../../auth/login-otp-format";
 
 /**
  * Props for the SignInEmailTemplate component.

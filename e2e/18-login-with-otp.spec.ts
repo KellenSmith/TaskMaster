@@ -33,6 +33,9 @@ test("a member signs in with the code from the sign-in email", async ({ page }) 
         await enterLoginOtp(page, code === "AAAA-AAAA" ? "BBBB-BBBB" : "AAAA-AAAA");
         await verifyLoginOtpRejected(page);
 
+        // Reloading keeps the code step (enterLoginOtp waits for "Check your email")
+        await page.reload();
+
         // The right code works however it's typed: here in lower case, without the dash
         await enterLoginOtp(page, code.toLowerCase().replace("-", ""));
         await verifyValidatedMemberProfile(page);

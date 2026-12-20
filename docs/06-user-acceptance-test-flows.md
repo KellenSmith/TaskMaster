@@ -383,14 +383,16 @@ For signing in on a device where the member can't open the email's link, such as
 1. On the device to sign in on, open the login page and request a sign-in email for a validated member.
 2. Open the email on any device. It contains a sign-in link and an 8-character code.
 3. Enter a wrong code on the login page.
-4. Enter the right code, in lower case. The dash between the two groups of four is shown for you.
-5. Log out.
-6. Open the sign-in link from the same email.
+4. Reload the login page.
+5. Enter the right code, in lower case. The dash between the two groups of four is shown for you.
+6. Log out.
+7. Open the sign-in link from the same email.
 
 **Expected Results:**
 
 - The login page shows "Check your email" and eight boxes for the code after the email is requested.
 - The wrong code is rejected with a message, and the member stays on the code step.
+- Reloading keeps the login page on the code step.
 - The right code signs the member in on the device where they requested the email, and they land on their profile.
 - The sign-in link from the same email no longer works once the code has been used, and the login page explains this.
 

@@ -2,7 +2,7 @@
 import GlobalConstants from "../../GlobalConstants";
 import Form from "../../ui/form/Form";
 import { Alert, AlertTitle, Button, Stack, Typography } from "@mui/material";
-import { FC, FormEvent, useState, useTransition } from "react";
+import { FC, FormEvent, useEffect, useState, useTransition } from "react";
 import { LoginSchema, LoginWithOtpSchema } from "../../lib/zod-schemas";
 import { clientRedirect } from "../../lib/utils";
 import { allowRedirectException } from "../../ui/utils";
@@ -11,6 +11,29 @@ import { useUserContext } from "../../context/UserContext";
 import LanguageTranslations from "./LanguageTranslations";
 import { login, loginWithOtp } from "../../lib/user-actions";
 import LoginOtpInput from "./LoginOtpInput";
+import { LOGIN_OTP_TTL_MINUTES } from "../../lib/auth/login-otp-format";
+
+// Keeps the code step across a reload: per tab, and forgotten once the code has expired
+const PENDING_LOGIN_EMAIL_KEY = "pending-login-email";
+
+const rememberPendingEmail = (email: string) =>
+    sessionStorage.setItem(
+        PENDING_LOGIN_EMAIL_KEY,
+        JSON.stringify({ email, expiresAt: Date.now() + LOGIN_OTP_TTL_MINUTES * 60 * 1000 }),
+    );
+
+const recallPendingEmail = (): string | null => {
+    try {
+        const { email, expiresAt } = JSON.parse(
+            sessionStorage.getItem(PENDING_LOGIN_EMAIL_KEY) ?? "{}",
+        );
+        if (typeof email === "string" && Date.now() < expiresAt) return email;
+    } catch {
+        // Unreadable, so forget it like an expired one
+    }
+    sessionStorage.removeItem(PENDING_LOGIN_EMAIL_KEY);
+    return null;
+};
 
 interface LoginDashboardProps {
     // Auth.js error type from /login?error=…, set when a sign-in link could not be used
@@ -28,12 +51,22 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
     const [codeError, setCodeError] = useState<string | null>(null);
     const [isVerifying, startVerifying] = useTransition();
 
+    // sessionStorage only exists in the browser, so this can't happen during the server render.
+    // A failed sign-in link shows its error instead.
+    useEffect(() => {
+        if (authError) return;
+        const pendingEmail = recallPendingEmail();
+        if (pendingEmail) setSubmittedEmail(pendingEmail);
+    }, [authError]);
+
     const loginAction = async (formData: FormData) => {
         let errorMsg: string | undefined;
         try {
             errorMsg = await login(formData);
             if (!errorMsg) {
-                setSubmittedEmail(LoginSchema.parse(Object.fromEntries(formData)).email);
+                const email = LoginSchema.parse(Object.fromEntries(formData)).email;
+                rememberPendingEmail(email);
+                setSubmittedEmail(email);
                 return LanguageTranslations.loggingIn[language];
             }
         } catch {
@@ -71,6 +104,7 @@ const LoginDashboard: FC<LoginDashboardProps> = ({ authError }) => {
     };
 
     const backToEmailStep = () => {
+        sessionStorage.removeItem(PENDING_LOGIN_EMAIL_KEY);
         setEmailDefault(submittedEmail ?? undefined);
         setSubmittedEmail(null);
         setCode("");
