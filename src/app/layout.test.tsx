@@ -11,6 +11,10 @@ vi.mock("./ui/MembershipBanner", () => ({
     default: () => <div data-testid="membership-banner">MembershipBanner</div>,
 }));
 
+vi.mock("./context/NotificationContext", () => ({
+    NotificationBanners: () => <div data-testid="notification-banners" />,
+}));
+
 vi.mock("./context/ServerContextWrapper", () => ({
     default: ({ children }: { children: React.ReactNode }) => (
         <div data-testid="server-context-wrapper">{children}</div>
@@ -30,6 +34,7 @@ describe("RootLayout", () => {
         it("renders required components (NavPanel and ServerContextWrapper)", () => {
             render(<RootLayoutInner>Test Content</RootLayoutInner>);
             expect(screen.getByTestId("nav-panel")).toBeInTheDocument();
+            expect(screen.getByTestId("notification-banners")).toBeInTheDocument();
             expect(screen.getByTestId("server-context-wrapper")).toBeInTheDocument();
         });
 

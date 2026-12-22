@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import dayjs from "dayjs";
 import MembershipBanner, { getDismissalKey } from "./MembershipBanner";
+import NotificationContextProvider, { NotificationBanners } from "../context/NotificationContext";
+import GlobalLanguageTranslations from "../GlobalLanguageTranslations";
 import { useUserContext } from "../context/UserContext";
 import { useOrganizationSettingsContext } from "../context/OrganizationSettingsContext";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -24,7 +26,7 @@ vi.mock("./RenewMembershipButton", () => ({
 }));
 
 const REMIND_DAYS = 7;
-const dismissLabel = LanguageTranslations.dismiss[Language.english];
+const dismissLabel = GlobalLanguageTranslations.dismiss[Language.english];
 
 const givenUser = (user: Record<string, unknown> | null) =>
     vi.mocked(useUserContext).mockReturnValue({ language: Language.english, user } as any);
@@ -46,7 +48,13 @@ const pendingApplicant = () => ({
     user_membership: null,
 });
 
-const renderBanner = () => render(<MembershipBanner />);
+const renderBanner = () =>
+    render(
+        <NotificationContextProvider>
+            <NotificationBanners />
+            <MembershipBanner />
+        </NotificationContextProvider>,
+    );
 
 describe("MembershipBanner", () => {
     beforeEach(() => {
@@ -188,6 +196,14 @@ describe("MembershipBanner", () => {
             expect(screen.getByRole("alert")).toHaveTextContent(
                 LanguageTranslations.bannerMembershipRequired[Language.english],
             );
+        });
+
+        it("can still be dismissed", async () => {
+            givenRedirected();
+            givenUser(pendingApplicant());
+            renderBanner();
+            await userEvent.click(screen.getByRole("button", { name: dismissLabel }));
+            expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         });
 
         it("adds no prefix without the flag", () => {

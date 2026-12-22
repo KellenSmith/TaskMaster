@@ -113,10 +113,6 @@ const LanguageTranslations = {
         [Language.english]: "View status",
         [Language.swedish]: "Visa status",
     },
-    dismiss: {
-        [Language.english]: "Dismiss",
-        [Language.swedish]: "Stäng",
-    },
 };
 
 export default LanguageTranslations;
