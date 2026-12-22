@@ -75,6 +75,8 @@ const GlobalConstants = {
     UPDATED_AT: "updated_at",
     CONSENT_TO_NEWSLETTERS: "consent_to_newsletters",
     CONSENT_GDPR: "consentGDPR",
+    PRIVACY_POLICY: "privacy_policy",
+    TERMS_OF_MEMBERSHIP: "terms_of_membership",
     HOSTING_EVENTS: "hosting_events",
     PARTICIPANT_EVENTS: "participant_events",
     RESERVE_EVENTS: "reserve_events",

@@ -179,6 +179,7 @@ RenderedFields[GlobalConstants.MEMBERSHIP] = [
 RenderedFields[GlobalConstants.APPLY] = [
     ...RenderedFields[GlobalConstants.PROFILE],
     GlobalConstants.CONSENT_GDPR,
+    GlobalConstants.PRIVACY_POLICY,
 ];
 // User
 RenderedFields[GlobalConstants.USER] = [
@@ -239,6 +240,7 @@ RequiredFields[GlobalConstants.TICKET] = [
 RequiredFields[GlobalConstants.APPLY] = [
     ...RequiredFields[GlobalConstants.PROFILE],
     GlobalConstants.CONSENT_GDPR,
+    GlobalConstants.PRIVACY_POLICY,
 ];
 // User
 RequiredFields[GlobalConstants.USER] = [
@@ -283,6 +285,8 @@ export const richTextFields = [
 export const checkboxFields = [
     GlobalConstants.CONSENT_TO_NEWSLETTERS,
     GlobalConstants.CONSENT_GDPR,
+    GlobalConstants.PRIVACY_POLICY,
+    GlobalConstants.TERMS_OF_MEMBERSHIP,
     GlobalConstants.PAYEE_REF,
 ];
 

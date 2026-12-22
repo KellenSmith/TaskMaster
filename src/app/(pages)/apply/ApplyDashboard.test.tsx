@@ -11,7 +11,6 @@ import { useUserContext } from "../../context/UserContext";
 import { useRouter } from "next/navigation";
 import { loginWithOtp } from "../../lib/user-actions";
 import ApplyDashboard from "./ApplyDashboard";
-import LanguageTranslations from "./LanguageTranslations";
 
 vi.mock("../../context/UserContext", () => ({
     useUserContext: vi.fn(() => ({
@@ -101,9 +100,8 @@ describe("ApplyPage", () => {
         renderApplyPage();
         await fillOutForm(formData);
         await userEvent.click(submitButton());
-        expect(
-            await screen.findByText(LanguageTranslations.termsRequired[Language.english]),
-        ).toBeInTheDocument();
+        expect(privacyCheckbox()).toBeRequired();
+        expect(privacyCheckbox()).toBeInvalid();
         expect(submitMemberApplication).not.toHaveBeenCalled();
         expect(submitButton()).toBeInTheDocument();
     });
@@ -167,13 +165,11 @@ describe("ApplyPage", () => {
 
         renderApplyPage();
 
-        const links = screen.getAllByRole("link");
-        expect(links).toHaveLength(2);
-        expect(links[0]).toHaveTextContent(/terms of membership/i);
-        expect(links[0]).toHaveAttribute("href", "https://example.com/terms");
-        expect(links[1]).toHaveTextContent(/privacy policy/i);
-        expect(links[1]).toHaveAttribute("href", "documents/privacy-policy-english.pdf");
-        for (const link of links) {
+        const termsLink = screen.getByRole("link", { name: /terms of membership/i });
+        expect(termsLink).toHaveAttribute("href", "https://example.com/terms");
+        const privacyLink = screen.getByRole("link", { name: /privacy policy/i });
+        expect(privacyLink).toHaveAttribute("href", "documents/privacy-policy-english.pdf");
+        for (const link of [termsLink, privacyLink]) {
             expect(link).toHaveAttribute("target", "_blank");
             expect(link).toHaveAttribute("rel", "noopener noreferrer");
         }
@@ -182,9 +178,7 @@ describe("ApplyPage", () => {
         await fillOutForm(formData);
         await userEvent.click(privacyCheckbox());
         await userEvent.click(submitButton());
-        expect(
-            await screen.findByText(LanguageTranslations.termsRequired[Language.english]),
-        ).toBeInTheDocument();
+        expect(termsCheckbox()).toBeRequired();
         expect(submitMemberApplication).not.toHaveBeenCalled();
 
         await userEvent.click(termsCheckbox());

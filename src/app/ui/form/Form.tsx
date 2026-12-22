@@ -58,6 +58,7 @@ interface FormProps {
     customIncludedFields?: string[]; // Include extra fields which are not preconfigured in FieldCfg.ts
     customRequiredFields?: string[]; // Include extra fields which are required but not preconfigured in FieldCfg.ts
     customInfoTexts?: { [key: string]: string }; // Include extra information texts for specific fields
+    customCheckboxLabels?: { [key: string]: ReactNode }; // Replace checkbox labels, e.g. to include a link
     readOnly?: boolean;
     editable?: boolean;
     // Called with the action's result instead of showing a success toast.
@@ -65,8 +66,6 @@ interface FormProps {
     onSuccess?: (result: string) => void; // eslint-disable-line no-unused-vars
     // Called with the error message instead of showing an error toast.
     onError?: (message: string) => void; // eslint-disable-line no-unused-vars
-    // Rendered after the fields, directly above the submit button (e.g. consent checkboxes)
-    children?: ReactNode;
 }
 
 const Form: FC<FormProps> = ({
@@ -80,11 +79,11 @@ const Form: FC<FormProps> = ({
     customIncludedFields = [],
     customRequiredFields = [],
     customInfoTexts = {},
+    customCheckboxLabels = {},
     readOnly = true,
     editable = true,
     onSuccess,
     onError,
-    children,
 }) => {
     const theme = useTheme();
     const { language } = useUserContext();
@@ -297,7 +296,9 @@ const Form: FC<FormProps> = ({
                             defaultChecked={(getDefaultValue(fieldId) as boolean) || false}
                         />
                     }
-                    label={FieldLabels[fieldId][language] as string}
+                    label={
+                        customCheckboxLabels[fieldId] ?? (FieldLabels[fieldId][language] as string)
+                    }
                 />
             );
         if (richTextFields.includes(fieldId)) {
@@ -381,7 +382,6 @@ const Form: FC<FormProps> = ({
                     ))}
                     {validationError && <Typography color="error">{validationError}</Typography>}
                 </Stack>
-                {children}
                 {editMode && (
                     <Button type="submit" variant="contained" disabled={isPending}>
                         {buttonLabel || GlobalLanguageTranslations.save[language]}

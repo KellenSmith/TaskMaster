@@ -149,6 +149,14 @@ export const userFieldLabels = {
         [Language.english]: "I consent to being added to the member registry",
         [Language.swedish]: "Jag samtycker till att bli tillagd i medlemsregistret",
     },
+    [GlobalConstants.PRIVACY_POLICY]: {
+        [Language.english]: "Privacy policy",
+        [Language.swedish]: "Integritetspolicy",
+    },
+    [GlobalConstants.TERMS_OF_MEMBERSHIP]: {
+        [Language.english]: "Terms of membership",
+        [Language.swedish]: "Medlemsvillkor",
+    },
     [GlobalConstants.PENDING]: {
         [Language.english]: "Pending",
         [Language.swedish]: "Väntande",

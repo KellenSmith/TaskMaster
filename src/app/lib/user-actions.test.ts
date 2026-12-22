@@ -140,13 +140,29 @@ describe("user-actions", () => {
     });
 
     describe("submitMemberApplication", () => {
+        const buildApplication = (fields: Record<string, string>) =>
+            buildFormData({ consentGDPR: "on", privacy_policy: "on", ...fields });
+
+        it("requires the membership terms when the organization has them", async () => {
+            vi.mocked(getOrganizationSettings).mockResolvedValue({
+                terms_of_membership_english_url: "https://example.com/terms",
+            } as any);
+
+            const errorMsg = await userActions.submitMemberApplication(
+                buildApplication({ email: "apply@example.com" }),
+            );
+
+            expect(errorMsg).toBe("Please confirm that you have read the terms before submitting");
+            expect(vi.mocked(signIn)).not.toHaveBeenCalled();
+        });
+
         it("requires application prompt when organization setting is set", async () => {
             vi.mocked(getUserLanguage).mockResolvedValue(Language.english);
             vi.mocked(getOrganizationSettings).mockResolvedValue({
                 member_application_prompt: "Tell us more",
             } as any);
 
-            const formData = buildFormData({ email: "apply@example.com" });
+            const formData = buildApplication({ email: "apply@example.com" });
 
             const errorMsg = await userActions.submitMemberApplication(formData);
 
@@ -167,7 +183,7 @@ describe("user-actions", () => {
                 callback(tx),
             );
 
-            const formData = buildFormData({
+            const formData = buildApplication({
                 email: "apply@example.com",
                 member_application_prompt: "I want to join",
             });
@@ -207,7 +223,7 @@ describe("user-actions", () => {
             vi.mocked(sendMail).mockRejectedValueOnce(new Error("smtp down"));
             const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-            const formData = buildFormData({
+            const formData = buildApplication({
                 email: "apply@example.com",
                 member_application_prompt: "hello",
             });
@@ -246,7 +262,7 @@ describe("user-actions", () => {
                 callback(tx),
             );
 
-            const formData = buildFormData({
+            const formData = buildApplication({
                 email: "apply@example.com",
                 member_application_prompt: "I want to join",
             });
@@ -289,7 +305,7 @@ describe("user-actions", () => {
                 callback(tx),
             );
 
-            const formData = buildFormData({
+            const formData = buildApplication({
                 email: "apply@example.com",
                 nickname: "taken-name",
                 member_application_prompt: "I want to join",

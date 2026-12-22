@@ -17,6 +17,7 @@ import { signIn, signOut } from "./auth/auth";
 import { AuthError } from "next-auth";
 import { getOrganizationSettings } from "./organization-settings-helpers";
 import { getRelativeUrl, isUserAdmin, serverRedirect } from "./utils";
+import { getTermsOfMembershipUrl } from "../ui/utils";
 import { getMembershipProduct } from "./user-membership-helpers";
 import { createElement } from "react";
 import MembershipApplicationTemplate from "./mail-service/mail-templates/MembershipApplicationTemplate";
@@ -89,6 +90,12 @@ export const submitMemberApplication = async (formData: FormData): Promise<strin
     // Don't allow submitting an application if a message is prompted but not provided
     if (organizationSettings?.member_application_prompt && !validatedData.member_application_prompt)
         return LanguageTranslations.motivationRequired[language];
+
+    if (
+        getTermsOfMembershipUrl(organizationSettings, language) &&
+        !validatedData.terms_of_membership
+    )
+        return LanguageTranslations.termsRequired[language];
 
     const userFieldValues = UserCreateSchema.parse(validatedData);
 

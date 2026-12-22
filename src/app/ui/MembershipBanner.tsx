@@ -19,6 +19,10 @@ const HIDDEN_PATHS = [GlobalConstants.ORDER, GlobalConstants.APPLY, GlobalConsta
     (path) => `/${path}`,
 );
 
+// Matches whole segments, so "/order" doesn't also match "/orders"
+const isPathWithin = (pathname: string | null, path: string) =>
+    pathname === path || !!pathname?.startsWith(`${path}/`);
+
 const PROFILE_PATH = `/${GlobalConstants.PROFILE}`;
 
 export const getDismissalKey = (expiresAt: Date | string | null | undefined) =>
@@ -47,7 +51,7 @@ const MembershipBanner = () => {
         setDismissed(true);
     };
 
-    if (HIDDEN_PATHS.some((path) => pathname?.startsWith(path))) return null;
+    if (HIDDEN_PATHS.some((path) => isPathWithin(pathname, path))) return null;
 
     let severity: AlertColor;
     let message: string;

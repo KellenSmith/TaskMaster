@@ -199,10 +199,17 @@ describe("MembershipBanner", () => {
         });
     });
 
-    it.each(["/order?order_id=1", "/apply", "/login"])("is hidden on %s", (path) => {
+    it.each(["/order", "/apply", "/login", "/login/error"])("is hidden on %s", (path) => {
         vi.mocked(usePathname).mockReturnValue(path);
         givenUser(membershipExpiringIn(-2));
         const { container } = renderBanner();
         expect(container).toBeEmptyDOMElement();
+    });
+
+    it("is shown on /orders, which only shares a prefix with /order", () => {
+        vi.mocked(usePathname).mockReturnValue("/orders");
+        givenUser(membershipExpiringIn(3));
+        renderBanner();
+        expect(screen.getByRole("alert")).toBeInTheDocument();
     });
 });
