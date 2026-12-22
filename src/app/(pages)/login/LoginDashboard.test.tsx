@@ -114,7 +114,7 @@ describe("LoginPage", () => {
 
             expect(vi.mocked(loginWithOtp)).not.toHaveBeenCalled();
             expect(
-                screen.getByText("Fill in all 8 characters from the email."),
+                await screen.findByText("Fill in all 8 characters from the email."),
             ).toBeInTheDocument();
         });
 

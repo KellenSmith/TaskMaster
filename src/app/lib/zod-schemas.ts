@@ -11,7 +11,7 @@ import {
 } from "../../prisma/generated/enums";
 import { Prisma } from "../../prisma/generated/client";
 import { formatLoginOtp, LOGIN_OTP_ALPHABET, LOGIN_OTP_LENGTH } from "./auth/login-otp-format";
-import { dateDisplayFormat } from "../context/LocalizationContext";
+import { dateDisplayFormat } from "./localization/date-constants";
 
 dayjs.extend(customParseFormat);
 dayjs.extend(utc);
