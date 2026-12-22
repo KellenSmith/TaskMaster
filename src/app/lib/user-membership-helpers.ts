@@ -49,10 +49,10 @@ export const renewUserMembership = async (
 };
 
 export const membershipProductInclude = {
-    product: { select: { id: true, name: true, description: true, price: true } },
+    product: { select: { id: true, name: true, price: true } },
 } satisfies Prisma.MembershipInclude;
 
-/** Every membership product the organization offers, for renewal and tier selection. */
+/** Every membership product the organization offers, for renewal and the membership stepper. */
 export const getMembershipProducts = async (): Promise<
     Prisma.MembershipGetPayload<{ include: typeof membershipProductInclude }>[]
 > =>

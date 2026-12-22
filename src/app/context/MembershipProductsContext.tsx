@@ -5,7 +5,7 @@ import { Prisma } from "../../prisma/generated/browser";
 
 export type MembershipProduct = Prisma.MembershipGetPayload<{
     include: {
-        product: { select: { id: true; name: true; description: true; price: true } };
+        product: { select: { id: true; name: true; price: true } };
     };
 }>;
 

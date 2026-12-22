@@ -20,7 +20,6 @@ vi.mock("./order-actions", () => ({
 
 const currentProductId = "550e8400-e29b-41d4-a716-446655440001";
 const defaultProductId = "550e8400-e29b-41d4-a716-446655440002";
-const requestedProductId = "550e8400-e29b-41d4-a716-446655440003";
 
 const validatedUser = (overrides: Record<string, unknown> = {}) =>
     ({
@@ -104,30 +103,6 @@ describe("startMembershipRenewal", () => {
         await startMembershipRenewal();
         expect(createAndRedirectToOrder).toHaveBeenCalledWith([
             { product_id: defaultProductId, quantity: 1 },
-        ]);
-    });
-
-    it("orders an explicitly requested membership product", async () => {
-        membershipsExist(requestedProductId, currentProductId);
-        vi.mocked(getLoggedInUser).mockResolvedValue(
-            validatedUser({ user_membership: { membership_id: currentProductId } }),
-        );
-        await startMembershipRenewal(requestedProductId);
-        expect(createAndRedirectToOrder).toHaveBeenCalledWith([
-            { product_id: requestedProductId, quantity: 1 },
-        ]);
-    });
-
-    it("ignores a requested product that is not a uuid or not a membership", async () => {
-        membershipsExist(currentProductId, defaultProductId);
-        vi.mocked(getLoggedInUser).mockResolvedValue(
-            validatedUser({ user_membership: { membership_id: currentProductId } }),
-        );
-        await startMembershipRenewal("not-a-uuid");
-        await startMembershipRenewal(requestedProductId);
-        expect(createAndRedirectToOrder).toHaveBeenCalledTimes(2);
-        expect(createAndRedirectToOrder).toHaveBeenLastCalledWith([
-            { product_id: currentProductId, quantity: 1 },
         ]);
     });
 

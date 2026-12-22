@@ -24,11 +24,14 @@ import { formatPrice } from "../utils";
 import RichTextField from "../form/RichTextField";
 import { useUserContext } from "../../context/UserContext";
 import ProductLanguageTranslations from "../../(pages)/products/LanguageTranslations";
+import MembershipLanguageTranslations from "../../lib/membership/LanguageTranslations";
 import GlobalLanguageTranslations from "../../GlobalLanguageTranslations";
 import { Prisma } from "../../../prisma/generated/browser";
 
 interface ProductCardProps {
-    product: Prisma.ProductGetPayload<true>;
+    // Memberships show their duration
+    product: Prisma.ProductGetPayload<true> & { membership?: { duration: number } | null };
+    badge?: string; // Highlights the card, e.g. as the membership the user already holds
     onAddToCart?: (productId: string) => void; // eslint-disable-line no-unused-vars
     isAvailable?: boolean;
     makeAvailableText?: string;
@@ -37,6 +40,7 @@ interface ProductCardProps {
 
 export default function ProductCard({
     product,
+    badge,
     onAddToCart,
     isAvailable = true,
     makeAvailableText,
@@ -62,6 +66,12 @@ export default function ProductCard({
         if (product.stock === 0) return "error";
         return `warning`;
     };
+
+    const duration = product.membership && (
+        <Typography variant="body2" color="text.secondary">
+            {MembershipLanguageTranslations.durationDays[language](product.membership.duration)}
+        </Typography>
+    );
 
     return (
         <>
@@ -129,6 +139,8 @@ export default function ProductCard({
                         <Typography gutterBottom variant="h6" component="h2">
                             {product.name}
                         </Typography>
+                        {duration}
+                        {badge && <Chip label={badge} size="small" sx={{ mt: 1 }} />}
                         <Stack
                             direction="row"
                             sx={{
@@ -220,6 +232,7 @@ export default function ProductCard({
                                     <Chip label={getStockChipLabel()} color={getStockChipColor()} />
                                 )}
                             </Stack>
+                            {duration}
                             <RichTextField defaultValue={product.description} />
                         </Stack>
                     </Stack>

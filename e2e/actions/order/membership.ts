@@ -12,19 +12,27 @@ export async function orderMembership(page: Page, membershipName: string) {
 }
 
 // Clicks an activate or renew button and goes through to checkout for the given membership.
-// One membership product goes straight to checkout; several open a tier picker first.
+// One membership product goes straight to checkout; several are chosen between in the shop.
 export async function checkoutMembership(page: Page, button: Locator, membershipName: string) {
     await button.click();
-    const orderSummary = page.getByRole("heading", { name: "Order Summary" });
-    const tierDialog = page.getByRole("dialog", { name: "Choose membership" });
-    await expect(orderSummary.or(tierDialog)).toBeVisible();
-    if (await tierDialog.isVisible()) {
-        await tierDialog
-            .getByRole("radio", { name: new RegExp(escapeRegExp(membershipName)) })
-            .check();
-        await tierDialog.getByRole("button", { name: "Confirm", exact: true }).click();
-    }
+    await expect(page).toHaveURL(/\/(order\?order_id=|shop)/);
+    if (new URL(page.url()).pathname === "/shop") await buyMembershipInShop(page, membershipName);
     return verifyMembershipCheckout(page, membershipName);
+}
+
+export function shopCard(page: Page, productName: string) {
+    return page
+        .locator(".MuiCard-root")
+        .filter({ has: page.getByRole("heading", { name: productName, exact: true }) });
+}
+
+// On the shop page; leads to checkout. The button says "claim" when the membership is free.
+export async function buyMembershipInShop(page: Page, membershipName: string) {
+    await shopCard(page, membershipName).click();
+    await page
+        .getByRole("dialog", { name: membershipName, exact: true })
+        .getByRole("button", { name: /^(buy|claim)$/i })
+        .click();
 }
 
 // On the order summary for a membership; returns the order ID

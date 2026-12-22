@@ -25,7 +25,7 @@ const product = (id: string, name: string, price: number, duration = 365) =>
     ({
         product_id: id,
         duration,
-        product: { id, name, description: null, price },
+        product: { id, name, price },
     }) as MembershipProduct;
 
 const standard = product("m-standard", "Standard", 20000);

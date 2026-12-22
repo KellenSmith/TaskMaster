@@ -1,5 +1,10 @@
 import { test, expect, prisma } from "./fixtures";
-import { escapeRegExp, verifyMembershipCheckout } from "./actions/order/membership";
+import {
+    buyMembershipInShop,
+    escapeRegExp,
+    shopCard,
+    verifyMembershipCheckout,
+} from "./actions/order/membership";
 import { membershipBanner } from "./actions/profile/banner";
 import { assignMembership, createMember, createMembership } from "./support/db/seed";
 
@@ -28,20 +33,20 @@ test("a member with several membership tiers to choose from renews into another 
             .getByRole("button", { name: "Renew membership", exact: true })
             .click();
 
-        // Their current tier is preselected and labelled as current
-        const dialog = page.getByRole("dialog", { name: "Choose membership" });
-        await expect(dialog).toBeVisible();
-        const tierOption = (name: string) =>
-            dialog.getByRole("radio", { name: new RegExp(escapeRegExp(name)) });
-        const tierLabel = (name: string) => dialog.locator("label").filter({ hasText: name });
-        await expect(tierOption(currentTier.name)).toBeChecked();
-        await expect(tierLabel(currentTier.name)).toContainText("Current");
-        await expect(tierOption(otherTier.name)).not.toBeChecked();
-        await expect(tierLabel(otherTier.name)).not.toContainText("Current");
+        // The shop shows what each tier offers and marks the one they hold
+        await expect(page).toHaveURL(/\/shop$/);
+        const currentCard = shopCard(page, currentTier.name);
+        const otherCard = shopCard(page, otherTier.name);
+        await expect(currentCard).toContainText("365 days");
+        await expect(currentCard).toContainText("Current");
+        await expect(otherCard).toBeVisible();
+        await expect(otherCard).not.toContainText("Current");
+        // The banner still explains why, without a button leading back here
+        await expect(membershipBanner(page)).toContainText("Your membership expired on");
+        await expect(membershipBanner(page).getByRole("button")).toHaveCount(0);
 
         // Changing tier is allowed at renewal; checkout is for the tier they picked
-        await tierOption(otherTier.name).check();
-        await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
+        await buyMembershipInShop(page, otherTier.name);
         const orderId = await verifyMembershipCheckout(page, otherTier.name);
         await expect(
             page.getByRole("row", { name: new RegExp(escapeRegExp(currentTier.name)) }),

@@ -206,6 +206,14 @@ describe("MembershipBanner", () => {
         expect(container).toBeEmptyDOMElement();
     });
 
+    it("keeps the message but not the renew button in the shop", () => {
+        vi.mocked(usePathname).mockReturnValue("/shop");
+        givenUser(membershipExpiringIn(-2));
+        renderBanner();
+        expect(screen.getByRole("alert")).toHaveTextContent(/your membership expired on/i);
+        expect(screen.queryByRole("button", { name: /^renew:/ })).not.toBeInTheDocument();
+    });
+
     it("is shown on /orders, which only shares a prefix with /order", () => {
         vi.mocked(usePathname).mockReturnValue("/orders");
         givenUser(membershipExpiringIn(3));

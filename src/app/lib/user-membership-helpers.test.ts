@@ -190,7 +190,7 @@ describe("user-membership-helpers", () => {
 
             expect(mockContext.prisma.membership.findMany).toHaveBeenCalledWith({
                 include: {
-                    product: { select: { id: true, name: true, description: true, price: true } },
+                    product: { select: { id: true, name: true, price: true } },
                 },
                 orderBy: { product: { name: "asc" } },
             });

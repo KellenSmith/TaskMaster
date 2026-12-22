@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import RenewMembershipButton from "./RenewMembershipButton";
@@ -8,6 +8,7 @@ import {
     MembershipProduct,
     useMembershipProductsContext,
 } from "../context/MembershipProductsContext";
+import { useRouter } from "next/navigation";
 import { startMembershipRenewal } from "../lib/membership-actions";
 import { allowRedirectException } from "./utils";
 import { Language } from "../../prisma/generated/enums";
@@ -26,9 +27,6 @@ vi.mock("../context/MembershipProductsContext", () => ({
 vi.mock("../lib/membership-actions", () => ({
     startMembershipRenewal: vi.fn(),
 }));
-vi.mock("./form/RichTextField", () => ({
-    default: ({ defaultValue }: { defaultValue: string }) => <div>{defaultValue}</div>,
-}));
 vi.mock("./utils", async (importOriginal) => ({
     ...((await importOriginal()) as object),
     allowRedirectException: vi.fn(),
@@ -39,24 +37,18 @@ const addNotificationMock = vi.fn();
 const standard = {
     product_id: "m-standard",
     duration: 365,
-    product: { id: "m-standard", name: "Standard", description: null, price: 20000 },
+    product: { id: "m-standard", name: "Standard", price: 20000 },
 } as MembershipProduct;
 const supporter = {
     product_id: "m-supporter",
     duration: 365,
-    product: { id: "m-supporter", name: "Supporter", description: "Extra love", price: 50000 },
+    product: { id: "m-supporter", name: "Supporter", price: 50000 },
 } as MembershipProduct;
 
 const givenProducts = (...products: MembershipProduct[]) =>
     vi.mocked(useMembershipProductsContext).mockReturnValue({
         membershipProductsPromise: Promise.resolve(products),
     });
-
-const givenUserHolding = (membershipId: string | null) =>
-    vi.mocked(useUserContext).mockReturnValue({
-        language: Language.english,
-        user: membershipId ? { user_membership: { membership_id: membershipId } } : null,
-    } as any);
 
 const clickRenew = async () =>
     userEvent.click(
@@ -67,7 +59,7 @@ const clickRenew = async () =>
 
 describe("RenewMembershipButton", () => {
     beforeEach(() => {
-        givenUserHolding(null);
+        vi.mocked(useUserContext).mockReturnValue({ language: Language.english } as any);
         givenProducts(standard);
         vi.mocked(useNotificationContext).mockReturnValue({
             addNotification: addNotificationMock,
@@ -93,14 +85,13 @@ describe("RenewMembershipButton", () => {
     });
 
     describe("with a single membership product", () => {
-        it("calls the renewal action without a product id and opens no dialog", async () => {
+        it("goes straight to the renewal action", async () => {
             vi.mocked(startMembershipRenewal).mockResolvedValue(undefined);
             render(<RenewMembershipButton state={MembershipState.expired} />);
 
             await clickRenew();
 
-            await waitFor(() => expect(startMembershipRenewal).toHaveBeenCalledWith(undefined));
-            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+            await waitFor(() => expect(startMembershipRenewal).toHaveBeenCalledTimes(1));
             expect(addNotificationMock).not.toHaveBeenCalled();
         });
 
@@ -142,91 +133,16 @@ describe("RenewMembershipButton", () => {
         });
     });
 
-    describe("with several membership products", () => {
-        beforeEach(() => givenProducts(standard, supporter));
+    it("sends the member to the shop to choose between several membership products", async () => {
+        const push = vi.fn();
+        vi.mocked(useRouter).mockReturnValue({ push } as any);
+        givenProducts(standard, supporter);
+        render(<RenewMembershipButton state={MembershipState.expired} />);
 
-        it("opens a dialog listing every tier instead of ordering immediately", async () => {
-            render(<RenewMembershipButton state={MembershipState.expired} />);
+        await clickRenew();
 
-            await clickRenew();
-
-            const dialog = await screen.findByRole("dialog");
-            expect(within(dialog).getByLabelText(/Standard/)).toBeInTheDocument();
-            expect(within(dialog).getByLabelText(/Supporter/)).toBeInTheDocument();
-            expect(within(dialog).getByText("500 SEK · 365 days")).toBeInTheDocument();
-            expect(startMembershipRenewal).not.toHaveBeenCalled();
-        });
-
-        it("keeps tier descriptions collapsed until asked for", async () => {
-            render(<RenewMembershipButton state={MembershipState.expired} />);
-
-            await clickRenew();
-            const dialog = await screen.findByRole("dialog");
-            expect(within(dialog).getByText("Extra love")).not.toBeVisible();
-
-            await userEvent.click(
-                within(dialog).getByRole("button", {
-                    name: LanguageTranslations.details[Language.english],
-                }),
-            );
-
-            await waitFor(() => expect(within(dialog).getByText("Extra love")).toBeVisible());
-            // Expanding details must not change the selection
-            expect(within(dialog).getByLabelText(/Standard/)).toBeChecked();
-        });
-
-        it("preselects and marks the tier the member currently holds", async () => {
-            givenUserHolding(supporter.product_id);
-            render(<RenewMembershipButton state={MembershipState.expiringSoon} />);
-
-            await clickRenew();
-
-            const dialog = await screen.findByRole("dialog");
-            expect(within(dialog).getByLabelText(/Supporter/)).toBeChecked();
-            expect(within(dialog).getByLabelText(/Standard/)).not.toBeChecked();
-            expect(
-                within(dialog).getByText(LanguageTranslations.currentMembership[Language.english]),
-            ).toBeInTheDocument();
-        });
-
-        it("preselects the first tier when the member holds none of them", async () => {
-            givenUserHolding("m-deleted");
-            render(<RenewMembershipButton state={MembershipState.expired} />);
-
-            await clickRenew();
-
-            const dialog = await screen.findByRole("dialog");
-            expect(within(dialog).getByLabelText(/Standard/)).toBeChecked();
-        });
-
-        it("confirm calls the action with the selected tier", async () => {
-            vi.mocked(startMembershipRenewal).mockResolvedValue(undefined);
-            render(<RenewMembershipButton state={MembershipState.expired} />);
-
-            await clickRenew();
-            const dialog = await screen.findByRole("dialog");
-            await userEvent.click(within(dialog).getByLabelText(/Supporter/));
-            await userEvent.click(
-                within(dialog).getByRole("button", {
-                    name: LanguageTranslations.confirm[Language.english],
-                }),
-            );
-
-            await waitFor(() =>
-                expect(startMembershipRenewal).toHaveBeenCalledWith(supporter.product_id),
-            );
-        });
-
-        it("cancel closes the dialog and creates no order", async () => {
-            render(<RenewMembershipButton state={MembershipState.expired} />);
-
-            await clickRenew();
-            const dialog = await screen.findByRole("dialog");
-            await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-
-            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-            expect(startMembershipRenewal).not.toHaveBeenCalled();
-        });
+        await waitFor(() => expect(push).toHaveBeenCalledWith("/shop"));
+        expect(startMembershipRenewal).not.toHaveBeenCalled();
     });
 
     it("forwards extra button props", () => {

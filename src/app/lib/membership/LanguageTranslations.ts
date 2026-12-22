@@ -14,16 +14,6 @@ const LanguageTranslations = {
         [Language.english]: "Failed to start membership renewal",
         [Language.swedish]: "Kunde inte starta förnyelse av medlemskap",
     },
-    chooseMembership: {
-        [Language.english]: "Choose membership",
-        [Language.swedish]: "Välj medlemskap",
-    },
-    chooseMembershipHint: {
-        [Language.english]:
-            "Your membership type can only change at renewal. Pick the one you want to continue with",
-        [Language.swedish]:
-            "Din typ av medlemskap kan bara ändras vid förnyelse. Välj den du vill fortsätta med",
-    },
     currentMembership: {
         [Language.english]: "Current",
         [Language.swedish]: "Nuvarande",
@@ -31,14 +21,6 @@ const LanguageTranslations = {
     durationDays: {
         [Language.english]: (days: number) => `${days} days`,
         [Language.swedish]: (days: number) => `${days} dagar`,
-    },
-    details: {
-        [Language.english]: "Details",
-        [Language.swedish]: "Detaljer",
-    },
-    confirm: {
-        [Language.english]: "Confirm",
-        [Language.swedish]: "Bekräfta",
     },
     notEligible: {
         [Language.english]: "You are not eligible to renew a membership",
@@ -57,9 +39,9 @@ const LanguageTranslations = {
     // Banner copy
     bannerExpiringSoon: {
         [Language.english]: (days: number, date: string) =>
-            `Your membership expires in ${days} ${days === 1 ? "day" : "days"} (${date}). Renewing now adds a full period on top - you lose nothing by renewing early.`,
+            `Your membership expires in ${days} ${days === 1 ? "day" : "days"} (${date}).`,
         [Language.swedish]: (days: number, date: string) =>
-            `Ditt medlemskap går ut om ${days} ${days === 1 ? "dag" : "dagar"} (${date}). Förnyar du nu läggs en hel period på - du förlorar ingenting på att förnya tidigt.`,
+            `Ditt medlemskap går ut om ${days} ${days === 1 ? "dag" : "dagar"} (${date}).`,
     },
     bannerExpired: {
         [Language.english]: (date: string) =>

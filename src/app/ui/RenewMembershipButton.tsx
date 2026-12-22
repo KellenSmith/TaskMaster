@@ -1,45 +1,42 @@
 "use client";
 
 import { Button, ButtonProps } from "@mui/material";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
+import GlobalConstants from "../GlobalConstants";
+import { clientRedirect } from "../lib/utils";
 import { startMembershipRenewal } from "../lib/membership-actions";
 import { allowRedirectException } from "./utils";
 import { useNotificationContext } from "../context/NotificationContext";
 import { useUserContext } from "../context/UserContext";
-import {
-    MembershipProduct,
-    useMembershipProductsContext,
-} from "../context/MembershipProductsContext";
+import { useMembershipProductsContext } from "../context/MembershipProductsContext";
 import LanguageTranslations from "../lib/membership/LanguageTranslations";
 import { MembershipState, MembershipStateType } from "../lib/membership/membership-utils";
-import MembershipTierDialog from "./MembershipTierDialog";
 
 interface RenewMembershipButtonProps extends ButtonProps {
     state: MembershipStateType;
 }
 
-// One click with a single membership product. With several, a dialog asks which tier,
-// preselecting the member's current one.
+// Straight to checkout with a single membership product. With several, the shop shows the choice.
 const RenewMembershipButton = ({ state, ...buttonProps }: RenewMembershipButtonProps) => {
-    const { user, language } = useUserContext();
+    const { language } = useUserContext();
     const { membershipProductsPromise } = useMembershipProductsContext();
     const { addNotification } = useNotificationContext();
     const [isPending, startTransition] = useTransition();
-    const [tierChoice, setTierChoice] = useState<MembershipProduct[] | null>(null);
-    const [selectedProductId, setSelectedProductId] = useState("");
-
-    const currentProductId = user?.user_membership?.membership_id ?? null;
+    const router = useRouter();
 
     const label =
         state === MembershipState.awaitingPayment
             ? LanguageTranslations.activateMembership[language]
             : LanguageTranslations.renewMembership[language];
 
-    const renew = (productId?: string) =>
+    const renew = () =>
         startTransition(async () => {
             let errorMsg: string | undefined;
             try {
-                errorMsg = await startMembershipRenewal(productId);
+                const products = await membershipProductsPromise;
+                if (products.length > 1) return clientRedirect(router, [GlobalConstants.SHOP]);
+                errorMsg = await startMembershipRenewal();
                 if (!errorMsg) return;
             } catch (error) {
                 allowRedirectException(error); // rethrows NEXT_REDIRECT
@@ -48,48 +45,16 @@ const RenewMembershipButton = ({ state, ...buttonProps }: RenewMembershipButtonP
             addNotification(errorMsg, "error");
         });
 
-    const onClick = () =>
-        startTransition(async () => {
-            const products = await membershipProductsPromise;
-            if (products.length <= 1) return renew();
-
-            // Preselect the tier they hold today, else the first one offered
-            const current = products.find((m) => m.product_id === currentProductId);
-            setSelectedProductId((current ?? products[0]).product_id);
-            setTierChoice(products);
-        });
-
-    const closeDialog = () => setTierChoice(null);
-
-    const confirmTier = () => {
-        closeDialog();
-        renew(selectedProductId);
-    };
-
     return (
-        <>
-            <Button
-                variant="contained"
-                color="warning"
-                disabled={isPending}
-                onClick={onClick}
-                {...buttonProps}
-            >
-                {label}
-            </Button>
-            {tierChoice && (
-                <MembershipTierDialog
-                    open
-                    products={tierChoice}
-                    selectedProductId={selectedProductId}
-                    currentProductId={currentProductId}
-                    isPending={isPending}
-                    onSelect={setSelectedProductId}
-                    onConfirm={confirmTier}
-                    onCancel={closeDialog}
-                />
-            )}
-        </>
+        <Button
+            variant="contained"
+            color="warning"
+            disabled={isPending}
+            onClick={renew}
+            {...buttonProps}
+        >
+            {label}
+        </Button>
     );
 };
 

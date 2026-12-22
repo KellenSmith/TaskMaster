@@ -24,6 +24,7 @@ const isPathWithin = (pathname: string | null, path: string) =>
     pathname === path || !!pathname?.startsWith(`${path}/`);
 
 const PROFILE_PATH = `/${GlobalConstants.PROFILE}`;
+const SHOP_PATH = `/${GlobalConstants.SHOP}`;
 
 export const getDismissalKey = (expiresAt: Date | string | null | undefined) =>
     `membership-banner-dismissed:${expiresAt ? new Date(expiresAt).toISOString() : "none"}`;
@@ -63,23 +64,28 @@ const MembershipBanner = () => {
         ? formatUtcDateToTimezone(user.user_membership.expires_at, dateOnlyDisplayFormat)
         : "";
 
+    // The shop already lists the memberships to buy
+    const renewAction = isPathWithin(pathname, SHOP_PATH) ? null : (
+        <RenewMembershipButton state={state} size="small" />
+    );
+
     switch (state) {
         case MembershipState.expiringSoon:
             severity = "warning";
             message = LanguageTranslations.bannerExpiringSoon[language](daysLeft ?? 0, expiresAt);
-            action = <RenewMembershipButton state={state} size="small" />;
+            action = renewAction;
             dismissible = true;
             break;
         case MembershipState.expired:
             severity = "error";
             message = LanguageTranslations.bannerExpired[language](expiresAt);
-            action = <RenewMembershipButton state={state} size="small" />;
+            action = renewAction;
             dismissible = false;
             break;
         case MembershipState.awaitingPayment:
             severity = "info";
             message = LanguageTranslations.bannerAwaitingPayment[language];
-            action = <RenewMembershipButton state={state} size="small" />;
+            action = renewAction;
             dismissible = false;
             break;
         case MembershipState.awaitingValidation:

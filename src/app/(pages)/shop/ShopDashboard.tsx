@@ -40,6 +40,7 @@ import {
 } from "../../lib/zod-schemas";
 import { Prisma } from "../../../prisma/generated/browser";
 import LanguageTranslations from "./LanguageTranslations";
+import MembershipLanguageTranslations from "../../lib/membership/LanguageTranslations";
 
 interface ShopDashboardProps {
     productsPromise: Promise<Prisma.ProductGetPayload<{ include: { membership: true } }>[]>;
@@ -182,6 +183,11 @@ const ShopDashboard = ({ productsPromise }: ShopDashboardProps) => {
                         <ProductCard
                             key={product.id}
                             product={product}
+                            badge={
+                                product.id === user.user_membership?.membership_id
+                                    ? MembershipLanguageTranslations.currentMembership[language]
+                                    : undefined
+                            }
                             onAddToCart={createProductOrder}
                         />
                         {isUserAdmin(user) && (
