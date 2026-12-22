@@ -5,139 +5,115 @@ import Form from "../../ui/form/Form";
 import { MembershipApplicationSchema } from "../../lib/zod-schemas";
 import { useOrganizationSettingsContext } from "../../context/OrganizationSettingsContext";
 import { useState } from "react";
-import { Checkbox, Link, Stack, Typography } from "@mui/material";
+import { Alert, AlertTitle, Link, Stack, Typography } from "@mui/material";
 import LanguageTranslations from "./LanguageTranslations";
 import OrderLanguageTranslations from "../order/LanguageTranslations";
 import { useUserContext } from "../../context/UserContext";
 import { getPrivacyPolicyUrl, getTermsOfMembershipUrl } from "../../ui/utils";
+import { Prisma } from "../../../prisma/generated/browser";
+import TextContent from "../../ui/TextContent";
+import MembershipStepper from "../../ui/MembershipStepper";
+import ErrorBoundarySuspense from "../../ui/ErrorBoundarySuspense";
+import LoginOtpForm from "../login/LoginOtpForm";
 
-const ApplyDashboard = () => {
+interface ApplyDashboardProps {
+    /** Organization-authored "what happens next" text, edited in website edit mode. */
+    textContentPromise: Promise<Prisma.TextContentGetPayload<{ include: { translations: true } }>>;
+}
+
+const ApplyDashboard = ({ textContentPromise }: ApplyDashboardProps) => {
     const { language } = useUserContext();
     const { organizationSettings } = useOrganizationSettingsContext();
     const termsOfMembershipUrl = getTermsOfMembershipUrl(organizationSettings, language);
     const privacyPolicyUrl = getPrivacyPolicyUrl(organizationSettings, language);
-    // If there is no URL, consider the term accepted
-    const [termsAccepted, setTermsAccepted] = useState({
-        termsOfMembership: !termsOfMembershipUrl,
-        privacyPolicy: !privacyPolicyUrl,
-    });
-    const shouldIncludeApplicationPrompt = !!organizationSettings.member_application_prompt;
+    // Both depend on organization settings, so they can't be preconfigured in FieldCfg.ts
+    const conditionalFields = [
+        ...(organizationSettings.member_application_prompt
+            ? [GlobalConstants.MEMBER_APPLICATION_PROMPT]
+            : []),
+        ...(termsOfMembershipUrl ? [GlobalConstants.TERMS_OF_MEMBERSHIP] : []),
+    ];
+    // Outcome is rendered inline: toasts auto-dismiss and applicants miss them, then resubmit
+    const [submittedEmail, setSubmittedEmail] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
+    // Resolves to the submitted email so the confirmation can echo it back
     const submitApplication = async (formData: FormData) => {
+        setSubmitError(null);
         let errorMsg: string | undefined;
         try {
             errorMsg = await submitMemberApplication(formData);
-            if (!errorMsg) return LanguageTranslations.applicationSubmitted[language];
+            if (!errorMsg) return String(formData.get(GlobalConstants.EMAIL) ?? "");
         } catch {
             errorMsg = LanguageTranslations.failedApplicationSubmit[language];
         }
         throw new Error(errorMsg);
     };
 
-    return (
-        <Stack spacing={1}>
-            <Typography variant="h6">{LanguageTranslations.makeSureYouRead[language]}</Typography>
-            {termsOfMembershipUrl && (
-                <Stack
-                    direction="row"
-                    sx={{
-                        alignItems: "center",
-                    }}
-                >
-                    <Checkbox
-                        checked={termsAccepted.termsOfMembership}
-                        onChange={(e) =>
-                            setTermsAccepted({
-                                ...termsAccepted,
-                                termsOfMembership: e.target.checked,
-                            })
-                        }
-                        required
-                    />
-                    <Typography
-                        variant="body2"
-                        sx={{
-                            display: "inline",
-                            wordBreak: "keep-all",
-                            hyphens: "none",
-                            marginRight: 1,
-                        }}
-                    >
-                        {OrderLanguageTranslations.iHaveRead[language]}{" "}
+    const documentLabel = (url: string | null | undefined, linkText: string) => (
+        <>
+            {OrderLanguageTranslations.iHaveRead[language]}{" "}
+            <Link href={url ?? undefined} target="_blank" rel="noopener noreferrer">
+                {linkText}
+            </Link>
+        </>
+    );
+
+    if (submittedEmail !== null)
+        return (
+            <Stack spacing={2}>
+                <ErrorBoundarySuspense>
+                    <MembershipStepper activeStep={1} />
+                </ErrorBoundarySuspense>
+                <Alert severity="success">
+                    <AlertTitle>{LanguageTranslations.applicationSubmitted[language]}</AlertTitle>
+                    <Typography variant="body2" sx={{ mb: 1 }}>
+                        {LanguageTranslations.applicationSubmittedBody[language](submittedEmail)}
                     </Typography>
-                    <Link
-                        href={termsOfMembershipUrl as string}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        {LanguageTranslations.termsOfMembership[language]}
-                    </Link>
-                </Stack>
-            )}
-            <Stack
-                direction="row"
-                sx={{
-                    alignItems: "center",
-                }}
-            >
-                <Checkbox
-                    checked={termsAccepted.privacyPolicy}
-                    onChange={(e) =>
-                        setTermsAccepted({
-                            ...termsAccepted,
-                            privacyPolicy: e.target.checked,
-                        })
-                    }
-                    required
-                />
-                <Typography
-                    variant="body2"
-                    sx={{
-                        display: "inline",
-                        wordBreak: "keep-all",
-                        hyphens: "none",
-                        marginRight: 1,
-                    }}
-                >
-                    {OrderLanguageTranslations.iHaveRead[language]}{" "}
-                </Typography>
-                {privacyPolicyUrl && (
-                    <Link
-                        href={privacyPolicyUrl as string}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        {OrderLanguageTranslations.privacyPolicy[language]}
-                    </Link>
-                )}
+                    <Typography variant="body2">
+                        {LanguageTranslations.applicationReviewNote[language]}
+                    </Typography>
+                </Alert>
+                {/* Applying sent a sign-in email, so the applicant can sign in right here,
+                    e.g. when that email arrives on their phone instead of this device */}
+                <LoginOtpForm email={submittedEmail} />
             </Stack>
+        );
+
+    return (
+        <Stack spacing={2}>
+            {/* The whole process is visible before the applicant commits to anything */}
+            <ErrorBoundarySuspense>
+                <MembershipStepper activeStep={0} />
+            </ErrorBoundarySuspense>
+            <TextContent textContentPromise={textContentPromise} />
             <Form
-                key={JSON.stringify(termsAccepted)}
                 name={GlobalConstants.APPLY}
-                buttonLabel={LanguageTranslations[GlobalConstants.APPLY][language]}
+                buttonLabel={LanguageTranslations.apply[language]}
                 action={submitApplication}
                 validationSchema={MembershipApplicationSchema}
-                customIncludedFields={
-                    shouldIncludeApplicationPrompt
-                        ? [GlobalConstants.MEMBER_APPLICATION_PROMPT]
-                        : []
-                }
-                customRequiredFields={
-                    shouldIncludeApplicationPrompt
-                        ? [GlobalConstants.MEMBER_APPLICATION_PROMPT]
-                        : []
-                }
-                customInfoTexts={
-                    shouldIncludeApplicationPrompt
-                        ? {
-                              [GlobalConstants.MEMBER_APPLICATION_PROMPT as string]:
-                                  organizationSettings.member_application_prompt as string,
-                          }
-                        : {}
-                }
-                readOnly={!(termsAccepted.termsOfMembership && termsAccepted.privacyPolicy)}
+                customIncludedFields={conditionalFields}
+                customRequiredFields={conditionalFields}
+                customInfoTexts={{
+                    [GlobalConstants.MEMBER_APPLICATION_PROMPT]:
+                        organizationSettings.member_application_prompt ?? "",
+                }}
+                customCheckboxLabels={{
+                    [GlobalConstants.PRIVACY_POLICY]: documentLabel(
+                        privacyPolicyUrl,
+                        OrderLanguageTranslations.privacyPolicy[language],
+                    ),
+                    [GlobalConstants.TERMS_OF_MEMBERSHIP]: documentLabel(
+                        termsOfMembershipUrl,
+                        LanguageTranslations.termsOfMembership[language],
+                    ),
+                }}
+                readOnly={false}
                 editable={false}
+                onSuccess={setSubmittedEmail}
+                onError={setSubmitError}
             />
+            {submitError && <Alert severity="error">{submitError}</Alert>}
         </Stack>
     );
 };

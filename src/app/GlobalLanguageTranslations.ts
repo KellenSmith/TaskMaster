@@ -29,6 +29,10 @@ const GlobalLanguageTranslations = {
         [Language.english]: "Failed to delete",
         [Language.swedish]: "Kunde inte ta bort",
     },
+    dismiss: {
+        [Language.english]: "Dismiss",
+        [Language.swedish]: "Stäng",
+    },
     cancel: {
         [Language.english]: "Cancel",
         [Language.swedish]: "Avbryt",

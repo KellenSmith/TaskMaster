@@ -314,8 +314,15 @@ export const TextContentUpdateSchema = TextContentCreateSchema.partial().extend(
 // CUSTOM SCHEMAS
 // =============================================================================
 
+// The value a ticked checkbox submits; an unticked one is left out of the form data
+const tickedCheckbox = z.literal("on");
+
 export const MembershipApplicationSchema = UserCreateSchema.extend({
     member_application_prompt: z.string().optional(),
+    consentGDPR: tickedCheckbox,
+    privacy_policy: tickedCheckbox,
+    // Only shown to applicants when the organization has terms, so the action enforces it
+    terms_of_membership: tickedCheckbox.optional(),
 });
 
 export const LoginSchema = z.object({

@@ -420,14 +420,31 @@ describe("Custom schemas", () => {
         const result = MembershipApplicationSchema.parse({
             email: "member@example.com",
             member_application_prompt: "Tell us about you",
+            consentGDPR: "on",
+            privacy_policy: "on",
             injected: "<script />",
         });
 
         expect(result).toEqual({
             email: "member@example.com",
             member_application_prompt: "Tell us about you",
+            consentGDPR: "on",
+            privacy_policy: "on",
         });
     });
+
+    it.each(["consentGDPR", "privacy_policy"])(
+        "rejects a membership application without %s",
+        (consent) => {
+            const application: Record<string, string> = {
+                email: "member@example.com",
+                consentGDPR: "on",
+                privacy_policy: "on",
+            };
+            delete application[consent];
+            expect(MembershipApplicationSchema.safeParse(application).success).toBe(false);
+        },
+    );
 
     it("lowercases login email and strips unexpected fields", () => {
         const result = LoginSchema.parse({ email: "ADMIN@Example.com", injected: "<script />" });

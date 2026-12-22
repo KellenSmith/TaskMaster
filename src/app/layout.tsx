@@ -1,5 +1,7 @@
 import React from "react";
 import NavPanel from "./ui/NavPanel";
+import MembershipBanner from "./ui/MembershipBanner";
+import { NotificationBanners } from "./context/NotificationContext";
 import { Stack } from "@mui/material";
 import ServerContextWrapper from "./context/ServerContextWrapper";
 import { generateSEOMetadata } from "./lib/seo-utils";
@@ -23,6 +25,8 @@ export const RootLayoutInner: React.FC<RootLayoutProps> = ({ children }) => {
     return (
         <ServerContextWrapper>
             <NavPanel />
+            <NotificationBanners />
+            <MembershipBanner />
             <Stack
                 sx={{
                     padding: 4,

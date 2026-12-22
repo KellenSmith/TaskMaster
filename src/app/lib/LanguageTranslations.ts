@@ -17,6 +17,10 @@ const LanguageTranslations = {
         [Language.english]: "Motivation required.",
         [Language.swedish]: "Motivation obligatorisk.",
     },
+    termsRequired: {
+        [Language.english]: "Please confirm that you have read the terms before submitting",
+        [Language.swedish]: "Bekräfta att du har läst villkoren innan du skickar in",
+    },
     nicknameAlreadyExists: {
         [Language.english]: "A user with this nickname already exists.",
         [Language.swedish]: "En användare med detta smeknamn finns redan.",

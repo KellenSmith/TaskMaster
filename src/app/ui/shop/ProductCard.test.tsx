@@ -48,6 +48,21 @@ describe("ProductCard", () => {
         expect(screen.queryByText("Out of Stock")).not.toBeInTheDocument();
     });
 
+    it("shows the duration of a membership, but not for other products", () => {
+        const { rerender } = render(
+            <ProductCard product={makeProduct({ membership: { duration: 365 } })} />,
+        );
+        expect(screen.getByText("365 days")).toBeInTheDocument();
+
+        rerender(<ProductCard product={makeProduct({ membership: null })} />);
+        expect(screen.queryByText(/days/)).not.toBeInTheDocument();
+    });
+
+    it("shows a badge when given one", () => {
+        render(<ProductCard product={makeProduct()} badge="Current" />);
+        expect(screen.getByText("Current")).toBeInTheDocument();
+    });
+
     it("opens details dialog on card click by default", async () => {
         render(<ProductCard product={makeProduct()} />);
 

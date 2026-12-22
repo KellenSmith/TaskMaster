@@ -1,15 +1,43 @@
 "use client";
 
-import { createContext, FC, ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { Portal, Stack, Alert } from "@mui/material";
+import {
+    createContext,
+    FC,
+    ReactNode,
+    useCallback,
+    useContext,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
+import { Alert, IconButton, Portal, Stack } from "@mui/material";
+import { Close } from "@mui/icons-material";
 import type { AlertColor } from "@mui/material/Alert";
+import { useUserContext } from "./UserContext";
+import GlobalLanguageTranslations from "../GlobalLanguageTranslations";
+
+/** Stays under the nav bar until removed, unlike a toast. */
+export interface Banner {
+    id: string;
+    severity: AlertColor;
+    message: string;
+    action?: ReactNode;
+    onDismiss?: () => void; // Makes the banner dismissible
+}
 
 interface NotificationContextValue {
     // eslint-disable-next-line no-unused-vars
     addNotification: (msg: string, severity: AlertColor) => void;
+    // Adds the banner, or updates the one with the same id
+    showBanner: (banner: Banner) => void; // eslint-disable-line no-unused-vars
+    removeBanner: (id: string) => void; // eslint-disable-line no-unused-vars
 }
 
 export const NotificationContext = createContext<NotificationContextValue | null>(null);
+
+// Separate, so showing a banner doesn't rerender every component that can notify
+const BannersContext = createContext<Banner[]>([]);
 
 export const useNotificationContext = () => {
     const context = useContext(NotificationContext);
@@ -53,31 +81,79 @@ const NotificationToast: FC<NotificationToastProps> = ({
     );
 };
 
+/** Renders the current banners where it is placed in the layout. */
+export const NotificationBanners: FC = () => {
+    const banners = useContext(BannersContext);
+    const { removeBanner } = useNotificationContext();
+    const { language } = useUserContext();
+
+    return banners.map(({ id, severity, message, action, onDismiss }) => (
+        <Alert
+            key={id}
+            severity={severity}
+            sx={{ borderRadius: 0, alignItems: "center" }}
+            action={
+                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+                    {action}
+                    {onDismiss && (
+                        <IconButton
+                            size="small"
+                            color="inherit"
+                            aria-label={GlobalLanguageTranslations.dismiss[language]}
+                            onClick={() => {
+                                removeBanner(id);
+                                onDismiss();
+                            }}
+                        >
+                            <Close fontSize="small" />
+                        </IconButton>
+                    )}
+                </Stack>
+            }
+        >
+            {message}
+        </Alert>
+    ));
+};
+
 const NotificationContextProvider: FC<NotificationContextProviderProps> = ({ children }) => {
     const [notifications, setNotifications] = useState<
         { id: number; msg: string; severity: AlertColor }[]
     >([]);
 
-    const addNotification = useCallback(
-        (msg: string, severity: AlertColor) => {
-            const newNotificationId =
-                notifications.length > 0 ? Math.max(...notifications.map((n) => n.id)) + 1 : 1;
-            setNotifications((prev) => [...prev, { id: newNotificationId, msg, severity }]);
-        },
-        [notifications],
-    );
+    const nextNotificationId = useRef(1);
+    const [banners, setBanners] = useState<Banner[]>([]);
+
+    const addNotification = useCallback((msg: string, severity: AlertColor) => {
+        const id = nextNotificationId.current++;
+        setNotifications((prev) => [...prev, { id, msg, severity }]);
+    }, []);
 
     const removeNotification = useCallback((id: number) => {
         setNotifications((prev) => prev.filter((n) => n.id !== id));
     }, []);
 
+    const showBanner = useCallback((banner: Banner) => {
+        setBanners((prev) =>
+            prev.some((b) => b.id === banner.id)
+                ? prev.map((b) => (b.id === banner.id ? banner : b))
+                : [...prev, banner],
+        );
+    }, []);
+
+    const removeBanner = useCallback((id: string) => {
+        setBanners((prev) => prev.filter((b) => b.id !== id));
+    }, []);
+
+    // Stable, so it's safe in effect dependencies
+    const contextValue = useMemo(
+        () => ({ addNotification, showBanner, removeBanner }),
+        [addNotification, showBanner, removeBanner],
+    );
+
     return (
-        <NotificationContext.Provider
-            value={{
-                addNotification,
-            }}
-        >
-            {children}
+        <NotificationContext.Provider value={contextValue}>
+            <BannersContext.Provider value={banners}>{children}</BannersContext.Provider>
 
             <Portal>
                 <Stack

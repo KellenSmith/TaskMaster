@@ -31,11 +31,9 @@ export async function checkApplicationDocuments(page: Page) {
 }
 
 export async function submitMembershipApplication(page: Page, details: ApplicationDetails) {
-    for (const name of ["terms of Membership", "privacy policy"]) {
+    for (const document of ["terms of Membership", "privacy policy"]) {
         await page
-            .getByRole("link", { name, exact: true })
-            .locator("..")
-            .getByRole("checkbox")
+            .getByRole("checkbox", { name: `I have read and agree to the ${document}` })
             .check();
     }
     await page.getByRole("textbox", { name: /first name/i }).fill(details.firstName);
@@ -46,9 +44,10 @@ export async function submitMembershipApplication(page: Page, details: Applicati
         .getByRole("checkbox", { name: /consent to being added to the member registry/i })
         .check();
     await page.getByRole("button", { name: "Submit application" }).click();
-    await expect(
-        page.getByText("Application submitted. A login link will arrive in your email shortly."),
-    ).toBeVisible();
+    // The confirmation replaces the form inline and names the address the sign-in email went to
+    const confirmation = page.getByRole("alert").filter({ hasText: "Application submitted" });
+    await expect(confirmation).toBeVisible();
+    await expect(confirmation).toContainText(details.email);
 }
 
 export async function openSignInLink(page: Page, link: string) {
