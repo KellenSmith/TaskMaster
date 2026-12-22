@@ -9,7 +9,6 @@ import {
     ListItemText,
     Divider,
     useTheme,
-    Dialog,
     IconButton,
     useMediaQuery,
     Button,
@@ -20,6 +19,7 @@ import { Add, ConfirmationNumber, Delete, Person } from "@mui/icons-material";
 import { FieldLabels, getUserSelectOptions } from "../../ui/form/FieldCfg";
 import GlobalConstants from "../../GlobalConstants";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import { addEventParticipant, deleteEventParticipant } from "../../lib/event-participant-actions";
 import { addEventReserve, deleteEventReserve } from "../../lib/event-reserve-actions";
 import { CustomOptionProps } from "../../ui/form/AutocompleteWrapper";
@@ -288,8 +288,7 @@ const ParticipantDashboard = ({
                     </>
                 )}
             </Stack>
-            <Dialog
-                fullWidth
+            <FormDialog
                 fullScreen={isSmDown}
                 open={!!addDialogOpen}
                 onClose={() => setAddDialogOpen(null)}
@@ -310,10 +309,7 @@ const ParticipantDashboard = ({
                         readOnly={false}
                     />
                 )}
-                <Button onClick={() => setAddDialogOpen(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };

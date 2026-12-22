@@ -1,11 +1,9 @@
 "use client";
 import {
-    Button,
     Card,
     CardContent,
     CardHeader,
     Chip,
-    Dialog,
     Stack,
     Tooltip,
     Typography,
@@ -53,6 +51,7 @@ import { CustomOptionProps } from "../../ui/form/AutocompleteWrapper";
 import LanguageTranslations from "./LanguageTranslations";
 import GlobalLanguageTranslations from "../../GlobalLanguageTranslations";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import { addUserMembership } from "../../lib/user-membership-actions";
 import { formatUtcDateToTimezone, openResourceInNewTab } from "../../ui/utils";
 import { UserStatus } from "../../../prisma/generated/enums";
@@ -115,8 +114,9 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
     };
 
     const upsertUserBlacklistEntryAction = async (formData: FormData) => {
+        // Returning from a Form action reads as success, so a missing user must throw
+        if (!editBlacklistEntryUser) throw new Error(LanguageTranslations.noChosenUser[language]);
         try {
-            if (!editBlacklistEntryUser) return "No chosen user";
             await upsertUserBlacklistEntry(editBlacklistEntryUser.id, formData);
             setEditBlacklistEntryUser(null);
             router.refresh();
@@ -129,7 +129,7 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
     const deleteBlacklistEntryAction = async () => {
         try {
             if (!editBlacklistEntryUser) {
-                addNotification("No chosen user", "error");
+                addNotification(LanguageTranslations.noChosenUser[language], "error");
                 return;
             }
             await deleteUserBlacklistEntry(editBlacklistEntryUser.id);
@@ -145,9 +145,9 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
         try {
             await deleteUser(member.id);
             router.refresh();
-            return "Deleted user";
+            return GlobalLanguageTranslations.successfulDelete[language];
         } catch {
-            throw new Error("Failed deleting user");
+            throw new Error(GlobalLanguageTranslations.failedDelete[language]);
         }
     };
 
@@ -461,10 +461,9 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
                     ),
                 }}
             />
-            <Dialog
+            <FormDialog
                 open={!!addMembershipDialogOpen}
                 onClose={() => setAddMembershipDialogOpen(null)}
-                fullWidth
                 maxWidth="md"
                 fullScreen={isSmallScreen}
             >
@@ -489,14 +488,10 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
                     editable={true}
                     readOnly={false}
                 />
-                <Button onClick={() => setAddMembershipDialogOpen(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
-            <Dialog
+            </FormDialog>
+            <FormDialog
                 open={!!editBlacklistEntryUser}
                 onClose={() => setEditBlacklistEntryUser(null)}
-                fullWidth
                 maxWidth="md"
                 fullScreen={isSmallScreen}
             >
@@ -518,10 +513,7 @@ const MembersDashboard: FC<MembersDashboardProps> = ({
                         {LanguageTranslations.deleteBlacklistEntry[language]}
                     </ConfirmButton>
                 )}
-                <Button onClick={() => setEditBlacklistEntryUser(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };

@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import CalendarDashboard from "./CalendarDashboard";
 import userEvent from "@testing-library/user-event";
 import dayjs from "dayjs";
@@ -315,5 +315,41 @@ describe("CalendarDashboard", () => {
 
         expect(createEvent).toHaveBeenCalledWith(expect.any(FormData));
         expect(await screen.findByText(/failed to save/i)).toBeInTheDocument();
+    });
+
+    it("closes the create dialog once the event is saved", async () => {
+        vi.mocked(useUserContext).mockReturnValue({
+            user: testdata.user,
+            language: Language.english,
+        } as any);
+        vi.mocked(createEvent).mockResolvedValue({} as any);
+
+        await act(async () => {
+            render(
+                <LocalizationContextProvider>
+                    <NotificationContextProvider>
+                        <CalendarDashboard
+                            eventsPromise={Promise.resolve(events as any)}
+                            locationsPromise={Promise.resolve(locations as any)}
+                        />
+                    </NotificationContextProvider>
+                </LocalizationContextProvider>,
+            );
+        });
+
+        await userEvent.click(screen.getByText("Create event"));
+        expect(await screen.findByRole("dialog")).toBeVisible();
+        await userEvent.type(screen.getByRole("textbox", { name: "Title" }), "Test Event");
+        await userEvent.type(
+            screen.getByRole("textbox", { name: "Maximum no. of participants" }),
+            "5",
+        );
+        await selectAutocompleteOption("Location", "Location 1");
+
+        await userEvent.click(screen.getByRole("button", { name: /create draft/i }));
+
+        await waitFor(() => expect(createEvent).toHaveBeenCalledWith(expect.any(FormData)));
+        // Previously stayed open as a frozen, greyed-out form with the toast the only signal
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 });

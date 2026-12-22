@@ -5,13 +5,16 @@ import GlobalConstants from "../../GlobalConstants";
 import { updateOrganizationSettings } from "../../lib/organization-settings-actions";
 import Form from "../../ui/form/Form";
 import { OrganizationSettingsUpdateSchema } from "../../lib/zod-schemas";
+import { useUserContext } from "../../context/UserContext";
+import GlobalLanguageTranslations from "../../GlobalLanguageTranslations";
 
 const OrganizationSettingsDashboard = () => {
     const { organizationSettings, handlePaymentsManually } = useOrganizationSettingsContext();
+    const { language } = useUserContext();
 
     const saveOrganizationSettings = async (formData: FormData) => {
         await updateOrganizationSettings(formData);
-        return "Updated organization settings";
+        return GlobalLanguageTranslations.successfulSave[language];
     };
 
     return (

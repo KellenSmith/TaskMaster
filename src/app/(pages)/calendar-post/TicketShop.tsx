@@ -1,6 +1,6 @@
 "use client";
 import { use, useState } from "react";
-import { Stack, Typography, useTheme, Button, Dialog, useMediaQuery } from "@mui/material";
+import { Stack, Typography, useTheme, Button, useMediaQuery } from "@mui/material";
 import { useUserContext } from "../../context/UserContext";
 import { createAndRedirectToOrder } from "../../lib/order-actions";
 import { createEventTicket, deleteEventTicket, updateEventTicket } from "../../lib/ticket-actions";
@@ -8,6 +8,7 @@ import { isUserAdmin, isUserHost } from "../../lib/utils";
 import { isUserVolunteer } from "./event-utils";
 import ProductCard from "../../ui/shop/ProductCard";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import GlobalConstants from "../../GlobalConstants";
 import { allowRedirectException } from "../../ui/utils";
 import { useNotificationContext } from "../../context/NotificationContext";
@@ -191,12 +192,15 @@ const TicketShop = ({
                 </Stack>
             )}
 
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
                 open={dialogOpen}
-                onClose={() => setDialogOpen(false)}
+                onClose={() => {
+                    setDialogOpen(false);
+                    // Otherwise "Add ticket" would reopen in edit mode
+                    setEditingTicketId(null);
+                }}
                 maxWidth="xl"
-                fullWidth
             >
                 <Form
                     name={GlobalConstants.TICKET}
@@ -205,10 +209,7 @@ const TicketShop = ({
                     readOnly={false}
                     editable={false}
                 />
-                <Button onClick={() => setDialogOpen(false)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };

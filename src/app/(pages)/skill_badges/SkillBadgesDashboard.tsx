@@ -1,9 +1,10 @@
 "use client";
 
-import { Button, Dialog, Divider, Stack, useMediaQuery, useTheme } from "@mui/material";
+import { Button, Divider, Stack, useMediaQuery, useTheme } from "@mui/material";
 import { use, useState, useTransition } from "react";
 import SkillBadgeCard from "./SkillBadgeCard";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import GlobalConstants from "../../GlobalConstants";
 import { SkillBadgeCreateSchema } from "../../lib/zod-schemas";
 import {
@@ -111,11 +112,13 @@ const SkillBadgesDashboard = ({ skillBadgesPromise }: SkillBadgesDashboardProps)
                         </Stack>
                     ))}
             </Stack>
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
                 open={!!editBadgeId || createNew}
-                onClose={() => setEditBadgeId(null)}
-                fullWidth
+                onClose={() => {
+                    setEditBadgeId(null);
+                    setCreateNew(false);
+                }}
             >
                 <Form
                     name={GlobalConstants.SKILL_BADGE}
@@ -127,10 +130,7 @@ const SkillBadgesDashboard = ({ skillBadgesPromise }: SkillBadgesDashboardProps)
                     editable={true}
                     readOnly={false}
                 />
-                <Button onClick={() => setEditBadgeId(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </>
     );
 };

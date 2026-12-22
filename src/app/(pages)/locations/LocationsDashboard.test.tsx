@@ -152,10 +152,30 @@ describe("LocationsDashboard", () => {
         expect(await screen.findByText("Saved")).toBeInTheDocument();
     });
 
-    it("deletes location and shows success notification", async () => {
+    it("asks for confirmation before deleting and does nothing on cancel", async () => {
         await renderLocationsDashboard();
 
         await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+
+        expect(
+            screen.getByText('Are you sure you want to delete the location "Alpha Hall"?'),
+        ).toBeInTheDocument();
+        await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+        // The page behind the dialog is aria-hidden until the close transition ends
+        await waitFor(() =>
+            expect(
+                screen.getByRole("heading", { level: 3, name: "Alpha Hall" }),
+            ).toBeInTheDocument(),
+        );
+        expect(deleteLocation).not.toHaveBeenCalled();
+    });
+
+    it("deletes location after confirmation and shows success notification", async () => {
+        await renderLocationsDashboard();
+
+        await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+        await userEvent.click(screen.getByRole("button", { name: "Proceed" }));
 
         await waitFor(() => {
             expect(deleteLocation).toHaveBeenCalledTimes(1);
@@ -169,6 +189,7 @@ describe("LocationsDashboard", () => {
         await renderLocationsDashboard();
 
         await userEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+        await userEvent.click(screen.getByRole("button", { name: "Proceed" }));
 
         expect(await screen.findByText("Failed to delete")).toBeInTheDocument();
     });

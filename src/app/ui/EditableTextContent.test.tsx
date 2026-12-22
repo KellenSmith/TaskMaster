@@ -119,6 +119,6 @@ describe("EditableTextContent", () => {
                 "<p>Editable content</p>",
             );
         });
-        expect(await screen.findByText("Updated successfully")).toBeInTheDocument();
+        expect(await screen.findByText("Saved")).toBeInTheDocument();
     });
 });

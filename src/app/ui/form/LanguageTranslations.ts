@@ -96,6 +96,13 @@ export const infoPageFieldLabels = {
     },
 };
 
+export const loginOtpFieldLabels = {
+    [GlobalConstants.CODE]: {
+        [Language.english]: "Sign-in code",
+        [Language.swedish]: "Inloggningskod",
+    },
+};
+
 export const userFieldLabels = {
     [GlobalConstants.USER]: {
         [Language.english]: "User",

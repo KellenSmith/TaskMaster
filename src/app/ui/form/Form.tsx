@@ -1,20 +1,34 @@
 "use client";
 
 import {
+    Alert,
     Button,
     Card,
     CardContent,
     Checkbox,
     CircularProgress,
     Divider,
+    FormControl,
     FormControlLabel,
+    FormHelperText,
     IconButton,
     Stack,
     TextField,
     Typography,
     useTheme,
 } from "@mui/material";
-import { useState, FC, useTransition, FormEvent, useMemo, ReactNode } from "react";
+import type { AlertColor } from "@mui/material/Alert";
+import {
+    useState,
+    FC,
+    useTransition,
+    FormEvent,
+    useMemo,
+    ReactNode,
+    useRef,
+    useContext,
+    useEffect,
+} from "react";
 import {
     FieldLabels,
     RenderedFields,
@@ -27,13 +41,15 @@ import {
     multiLineTextFields,
     explanatoryTexts,
     fileUploadFields,
+    loginOtpFields,
 } from "./FieldCfg";
 import { Cancel, Edit, Info } from "@mui/icons-material";
 import FileUploadField from "./FileUploadField";
+import LoginOtpField from "./LoginOtpField";
 import RichTextField from "./RichTextField";
 import AutocompleteWrapper, { CustomOptionProps } from "./AutocompleteWrapper";
 import { useNotificationContext } from "../../context/NotificationContext";
-import z, { ZodType, ZodError } from "zod";
+import z, { ZodType } from "zod";
 import { allowRedirectException, formatPrice } from "../utils";
 import dayjs, { Dayjs } from "dayjs";
 import { useUserContext } from "../../context/UserContext";
@@ -43,6 +59,18 @@ import { upload } from "@vercel/blob/client";
 import LocalizedDateTimePicker from "./LocalizedDateTimePicker";
 import { localTimeZone } from "../../context/LocalizationContext";
 import { useRouter } from "next/navigation";
+import { FormDirtyContext } from "./FormDialog";
+import ConfirmDialog from "../ConfirmDialog";
+
+// Stable string of every submittable value, for change detection.
+// Files compare by name and size rather than identity.
+const serializeFormData = (form: HTMLFormElement): string =>
+    [...new FormData(form).entries()]
+        .map(
+            ([key, value]) =>
+                `${key}=${value instanceof File ? `${value.name}:${value.size}` : value}`,
+        )
+        .join("&");
 
 interface FormProps {
     name: string;
@@ -61,11 +89,14 @@ interface FormProps {
     customCheckboxLabels?: { [key: string]: ReactNode }; // Replace checkbox labels, e.g. to include a link
     readOnly?: boolean;
     editable?: boolean;
-    // Called with the action's result instead of showing a success toast.
-    // Use when the page renders its own confirmation (toasts auto-dismiss and are easy to miss).
+    // "toast" (default) shows outcomes as toasts. "alert" shows them in the form as an alert
+    // that stays until the next submit: use it where a fading toast is easy to miss.
+    notificationType?: "toast" | "alert";
+    // Called with the action's result instead of showing it, for pages that change view on success
     onSuccess?: (result: string) => void; // eslint-disable-line no-unused-vars
-    // Called with the error message instead of showing an error toast.
-    onError?: (message: string) => void; // eslint-disable-line no-unused-vars
+    // When set, submitting first asks "Are you sure?" with this text and only runs
+    // the action on Proceed. For actions that can't be undone, like a mass email.
+    confirmText?: string;
 }
 
 const Form: FC<FormProps> = ({
@@ -82,15 +113,27 @@ const Form: FC<FormProps> = ({
     customCheckboxLabels = {},
     readOnly = true,
     editable = true,
+    notificationType = "toast",
     onSuccess,
-    onError,
+    confirmText,
 }) => {
     const theme = useTheme();
     const { language } = useUserContext();
+    // Issues that could not be anchored to a rendered field
     const [validationError, setValidationError] = useState<string | null>(null);
+    // First issue per field, shown as that field's helper text
+    const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    // Submission parked while the confirmation dialog is open
+    const [pendingFormData, setPendingFormData] = useState<FormData | null>(null);
     const [isPending, startTransition] = useTransition();
     const [editMode, setEditMode] = useState(!readOnly);
     const { addNotification } = useNotificationContext();
+    // The last submit's outcome, when notificationType is "alert"
+    const [outcome, setOutcome] = useState<{ severity: AlertColor; message: string } | null>(null);
+    const notify = (message: string, severity: AlertColor) => {
+        if (notificationType === "alert") setOutcome({ severity, message });
+        else addNotification(message, severity);
+    };
     const renderedFields = useMemo(
         () => [...(RenderedFields?.[name] || []), ...(customIncludedFields || [])],
         [name, customIncludedFields],
@@ -103,6 +146,26 @@ const Form: FC<FormProps> = ({
         [name, customRequiredFields],
     );
     const router = useRouter();
+
+    // Dirty tracking for FormDialog. Comparing FormData snapshots also catches hidden
+    // inputs that Autocomplete, date pickers and rich text set without input events.
+    const formRef = useRef<HTMLFormElement>(null);
+    const snapshotRef = useRef<string | null>(null);
+    const dirtyContext = useContext(FormDirtyContext);
+
+    useEffect(() => {
+        if (editMode && formRef.current) snapshotRef.current = serializeFormData(formRef.current);
+    }, [editMode]);
+
+    const isDirty = () =>
+        editMode &&
+        snapshotRef.current !== null &&
+        !!formRef.current &&
+        serializeFormData(formRef.current) !== snapshotRef.current;
+    // Registered once; reads the latest closure through the ref
+    const isDirtyRef = useRef(isDirty);
+    isDirtyRef.current = isDirty;
+    useEffect(() => dirtyContext?.register(() => isDirtyRef.current()), [dirtyContext]);
 
     const uploadFileAndGetUrl = async (file: File): Promise<string> => {
         // ✅ SECURITY: Client-side file validation
@@ -118,13 +181,15 @@ const Form: FC<FormProps> = ({
         // Validate file size
         if (file.size > maxSize) {
             throw new Error(
-                `File size too large. Maximum size is ${Math.round(maxSize / 1024 / 1024)}MB`,
+                LanguageTranslations.fileTooLarge[language](Math.round(maxSize / 1024 / 1024)),
             );
         }
 
         // Validate file type
         if (!allowedTypes.includes(file.type)) {
-            throw new Error(`File type not allowed. Allowed types: ${allowedTypes.join(", ")}`);
+            throw new Error(
+                LanguageTranslations.fileTypeNotAllowed[language](allowedTypes.join(", ")),
+            );
         }
 
         // Validate file extension
@@ -132,7 +197,9 @@ const Form: FC<FormProps> = ({
         const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
         if (!extension || !allowedExtensions.includes(extension)) {
             throw new Error(
-                `File extension not allowed. Allowed extensions: ${allowedExtensions.join(", ")}`,
+                LanguageTranslations.fileExtensionNotAllowed[language](
+                    allowedExtensions.join(", "),
+                ),
             );
         }
 
@@ -156,48 +223,79 @@ const Form: FC<FormProps> = ({
         return newBlob.url;
     };
 
-    const uploadFiles = async (formData: FormData): Promise<FormData | null> => {
-        try {
-            // Use a copy of the keys to avoid iterator issues when modifying FormData
-            for (const fieldId of [...formData.keys()]) {
-                if (!fileUploadFields.includes(fieldId)) continue;
-                const file = formData.get(fieldId) as File;
-                if (!file?.name || file.size === 0) {
-                    // Remove empty file entries to avoid overwriting existing data with empty values
-                    formData.delete(fieldId);
-                    continue;
-                }
-                const newBlobUrl = await uploadFileAndGetUrl(file);
-                formData.set(fieldId, newBlobUrl);
+    // Replaces each chosen file with its uploaded URL. Throws with a localized
+    // message; the caller reports it, so nothing is toasted from here.
+    const uploadFiles = async (formData: FormData): Promise<FormData> => {
+        // Use a copy of the keys to avoid iterator issues when modifying FormData
+        for (const fieldId of [...formData.keys()]) {
+            if (!fileUploadFields.includes(fieldId)) continue;
+            const file = formData.get(fieldId) as File;
+            if (!file?.name || file.size === 0) {
+                // Remove empty file entries to avoid overwriting existing data with empty values
+                formData.delete(fieldId);
+                continue;
             }
-            return formData;
-        } catch (error) {
-            if (error instanceof Error)
-                addNotification("File upload failed: " + error.message, "error");
-            throw error;
+            try {
+                formData.set(fieldId, await uploadFileAndGetUrl(file));
+            } catch (error) {
+                const detail = error instanceof Error ? `: ${error.message}` : "";
+                throw new Error(`${LanguageTranslations.fileUploadFailed[language]}${detail}`, {
+                    cause: error,
+                });
+            }
         }
+        return formData;
+    };
+
+    // File fields still hold a File, not the URL the schema expects, so skip them here:
+    // uploadFileAndGetUrl checks the file and the server re-validates the URL.
+    const withoutFiles = (formData: FormData): FormData => {
+        const copy = new FormData();
+        for (const [key, value] of formData.entries())
+            if (!(value instanceof File)) copy.append(key, value);
+        return copy;
     };
 
     const validateFormData = (formData: FormData): z.infer<typeof validationSchema> | null => {
-        const formDataObject = Object.fromEntries(formData);
+        const formDataObject = Object.fromEntries(withoutFiles(formData));
         if (!validationSchema) return formDataObject;
-        try {
-            const parsedFieldValues = validationSchema.parse(formDataObject);
+        const result = validationSchema.safeParse(formDataObject);
+        if (result.success) {
+            setFieldErrors({});
             setValidationError(null);
-            return parsedFieldValues;
-        } catch (error) {
-            if (error instanceof ZodError) {
-                const zodIssues = error.issues;
-                if (zodIssues.length > 0) {
-                    const errorField = zodIssues[0]?.path[0];
-                    const errorMessage = error.issues[0]?.message;
-                    setValidationError(
-                        `${LanguageTranslations.errorInField[language]} ${FieldLabels[errorField as string][language]}: ${errorMessage}`,
-                    );
-                } else setValidationError("Unknown validation error");
-            }
-            return null;
+            return result.data;
         }
+
+        // Anchor each issue to its field. Issues on something that is not rendered
+        // (a form-level refine, a field outside renderedFields) fall back to a summary line.
+        const nextFieldErrors: Record<string, string> = {};
+        const unanchored: string[] = [];
+        for (const issue of result.error.issues) {
+            const fieldId = issue.path.length > 0 ? String(issue.path[0]) : null;
+            if (fieldId && renderedFields.includes(fieldId)) {
+                nextFieldErrors[fieldId] ??= issue.message;
+                continue;
+            }
+            const label = fieldId ? (FieldLabels[fieldId]?.[language] as string) : undefined;
+            unanchored.push(
+                label
+                    ? `${LanguageTranslations.errorInField[language]} ${label}: ${issue.message}`
+                    : issue.message,
+            );
+        }
+        setFieldErrors(nextFieldErrors);
+        if (unanchored.length > 0) setValidationError(unanchored.join(". "));
+        else if (Object.keys(nextFieldErrors).length === 0)
+            setValidationError(LanguageTranslations.unknownValidationError[language]);
+        else setValidationError(null);
+
+        // On a long form the failing field may be off-screen from the submit button
+        const firstErrorField = Object.keys(nextFieldErrors)[0];
+        if (firstErrorField)
+            formRef.current
+                ?.querySelector(`[data-field-id="${firstErrorField}"]`)
+                ?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+        return null;
     };
 
     const submitForm = async (event: FormEvent<HTMLFormElement>) => {
@@ -205,28 +303,43 @@ const Form: FC<FormProps> = ({
 
         // Ensure action is available before proceeding
         if (!action || typeof action !== "function") {
-            addNotification("Form action is not available. Please try again.", "error");
+            addNotification(LanguageTranslations.formActionUnavailable[language], "error");
             return;
         }
 
+        // Read the fields now; the event target is gone by the time a confirmation resolves
         const formData = new FormData(event.currentTarget);
+        if (confirmText) setPendingFormData(formData);
+        else runSubmit(formData);
+    };
+
+    const confirmSubmit = () => {
+        if (!pendingFormData) return;
+        setPendingFormData(null);
+        runSubmit(pendingFormData);
+    };
+
+    const runSubmit = (formData: FormData) => {
+        if (!action) return;
+        setOutcome(null);
         startTransition(async () => {
-            const formDataWithFileUrls = await uploadFiles(formData);
-            if (!formDataWithFileUrls) return;
-            const parsedFieldValues = validateFormData(formDataWithFileUrls);
-            if (!parsedFieldValues) return;
+            // Validate first: a typo in another field should not cost the user the
+            // upload wait, nor leave an orphaned blob in storage
+            if (!validateFormData(formData)) return;
             try {
+                const formDataWithFileUrls = await uploadFiles(formData);
                 const submitResult = await action(formDataWithFileUrls);
+                // What was just saved is the new baseline
+                if (formRef.current) snapshotRef.current = serializeFormData(formRef.current);
                 if (onSuccess) onSuccess(submitResult);
-                else addNotification(submitResult, "success");
+                else notify(submitResult, "success");
                 if (!(editable && !readOnly)) setEditMode(false);
                 router.refresh();
             } catch (error) {
                 allowRedirectException(error);
-                if (error && typeof error === "object" && "message" in error) {
-                    if (onError) onError(error.message as string);
-                    else addNotification(error.message as string, "error");
-                } else throw error;
+                if (error && typeof error === "object" && "message" in error)
+                    notify(error.message as string, "error");
+                else throw error;
             }
         });
     };
@@ -269,6 +382,8 @@ const Form: FC<FormProps> = ({
                     customReadOnlyFields={customReadOnlyFields}
                     customOptions={customOptions[fieldId]}
                     required={requiredFields.includes(fieldId)}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
@@ -281,25 +396,32 @@ const Form: FC<FormProps> = ({
                     label={FieldLabels[fieldId][language] as string}
                     defaultValue={getDefaultValue(fieldId) as Dayjs}
                     required={requiredFields.includes(fieldId)}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
         if (checkboxFields.includes(fieldId))
             return (
-                <FormControlLabel
-                    key={getFieldCompKey(fieldId)}
-                    required={requiredFields.includes(fieldId)}
-                    control={
-                        <Checkbox
-                            name={fieldId}
-                            disabled={!editMode || customReadOnlyFields.includes(fieldId)}
-                            defaultChecked={(getDefaultValue(fieldId) as boolean) || false}
-                        />
-                    }
-                    label={
-                        customCheckboxLabels[fieldId] ?? (FieldLabels[fieldId][language] as string)
-                    }
-                />
+                <FormControl key={getFieldCompKey(fieldId)} error={!!fieldErrors[fieldId]}>
+                    <FormControlLabel
+                        required={requiredFields.includes(fieldId)}
+                        control={
+                            <Checkbox
+                                name={fieldId}
+                                disabled={!editMode || customReadOnlyFields.includes(fieldId)}
+                                defaultChecked={(getDefaultValue(fieldId) as boolean) || false}
+                            />
+                        }
+                        label={
+                            customCheckboxLabels[fieldId] ??
+                            (FieldLabels[fieldId][language] as string)
+                        }
+                    />
+                    {fieldErrors[fieldId] && (
+                        <FormHelperText>{fieldErrors[fieldId]}</FormHelperText>
+                    )}
+                </FormControl>
             );
         if (richTextFields.includes(fieldId)) {
             return (
@@ -308,9 +430,20 @@ const Form: FC<FormProps> = ({
                     fieldId={fieldId}
                     editMode={editMode || customReadOnlyFields.includes(fieldId)}
                     defaultValue={(defaultValues?.[fieldId] as string) || ""}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
+        if (loginOtpFields.includes(fieldId))
+            return (
+                <LoginOtpField
+                    key={getFieldCompKey(fieldId)}
+                    fieldId={fieldId}
+                    label={FieldLabels[fieldId][language] as string}
+                    error={!!fieldErrors[fieldId]}
+                />
+            );
         if (fileUploadFields.includes(fieldId)) {
             // FileUploadField renders the file button + filename. It includes the input named by fieldId
             return (
@@ -319,6 +452,8 @@ const Form: FC<FormProps> = ({
                     fieldId={fieldId}
                     editMode={editMode}
                     customReadOnlyFields={customReadOnlyFields}
+                    error={!!fieldErrors[fieldId]}
+                    helperText={fieldErrors[fieldId]}
                 />
             );
         }
@@ -331,6 +466,8 @@ const Form: FC<FormProps> = ({
                 defaultValue={getDefaultValue(fieldId)}
                 required={requiredFields.includes(fieldId)}
                 multiline={multiLineTextFields.includes(fieldId)}
+                error={!!fieldErrors[fieldId]}
+                helperText={fieldErrors[fieldId]}
             />
         );
     };
@@ -356,40 +493,62 @@ const Form: FC<FormProps> = ({
     };
 
     return (
-        <Card component="form" onSubmit={submitForm} sx={{ overflowY: "auto", width: "100%" }}>
-            {editable && (
-                <Stack
-                    direction="row"
-                    sx={{
-                        justifyContent: "flex-end",
-                        alignItems: "center",
-                    }}
-                >
-                    {editable && (
-                        <IconButton sx={{ marginRight: 2 }} onClick={() => setEditMode(!editMode)}>
-                            {editMode && editable ? <Cancel /> : <Edit />}
-                        </IconButton>
-                    )}
-                </Stack>
+        <>
+            {/* Outside the form element so Proceed can never double as a submit button */}
+            {confirmText && (
+                <ConfirmDialog
+                    open={pendingFormData !== null}
+                    text={confirmText}
+                    onProceed={confirmSubmit}
+                    onCancel={() => setPendingFormData(null)}
+                />
             )}
-            <CardContent sx={{ display: "flex", flexDirection: "column", rowGap: 2 }}>
-                <Stack spacing={2}>
-                    {renderedFields.map((fieldId) => (
-                        <Stack key={fieldId}>
-                            {getInfoTextComp(fieldId)}
-                            {getFieldComp(fieldId)}
-                        </Stack>
-                    ))}
-                    {validationError && <Typography color="error">{validationError}</Typography>}
-                </Stack>
-                {editMode && (
-                    <Button type="submit" variant="contained" disabled={isPending}>
-                        {buttonLabel || GlobalLanguageTranslations.save[language]}
-                        {isPending && <CircularProgress size={20} sx={{ marginLeft: 2 }} />}
-                    </Button>
+            <Card
+                component="form"
+                ref={formRef}
+                onSubmit={submitForm}
+                sx={{ overflowY: "auto", width: "100%" }}
+            >
+                {editable && (
+                    <Stack
+                        direction="row"
+                        sx={{
+                            justifyContent: "flex-end",
+                            alignItems: "center",
+                        }}
+                    >
+                        {editable && (
+                            <IconButton
+                                sx={{ marginRight: 2 }}
+                                onClick={() => setEditMode(!editMode)}
+                            >
+                                {editMode && editable ? <Cancel /> : <Edit />}
+                            </IconButton>
+                        )}
+                    </Stack>
                 )}
-            </CardContent>
-        </Card>
+                <CardContent sx={{ display: "flex", flexDirection: "column", rowGap: 2 }}>
+                    <Stack spacing={2}>
+                        {renderedFields.map((fieldId) => (
+                            <Stack key={fieldId} data-field-id={fieldId}>
+                                {getInfoTextComp(fieldId)}
+                                {getFieldComp(fieldId)}
+                            </Stack>
+                        ))}
+                        {validationError && (
+                            <Typography color="error">{validationError}</Typography>
+                        )}
+                    </Stack>
+                    {editMode && (
+                        <Button type="submit" variant="contained" disabled={isPending}>
+                            {buttonLabel || GlobalLanguageTranslations.save[language]}
+                            {isPending && <CircularProgress size={20} sx={{ marginLeft: 2 }} />}
+                        </Button>
+                    )}
+                    {outcome && <Alert severity={outcome.severity}>{outcome.message}</Alert>}
+                </CardContent>
+            </Card>
+        </>
     );
 };
 

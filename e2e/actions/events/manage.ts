@@ -26,6 +26,13 @@ export async function sendParticipantMessage(page: Page, subject: string, recipi
     await dialog.getByRole("textbox", { name: "Subject" }).fill(subject);
     await dialog.locator('[contenteditable="true"]').fill("Message for participants.");
     await dialog.getByRole("button", { name: "Send", exact: true }).click();
+    const confirm = page.getByRole("dialog", { name: "Confirm" });
+    await expect(
+        confirm.getByText(
+            `Are you sure you want to send this email to ${recipientCount} recipients?`,
+        ),
+    ).toBeVisible();
+    await confirm.getByRole("button", { name: "Proceed" }).click();
     await expect(
         page.getByText(`Sendout succeeded: ${recipientCount} accepted, 0 rejected`),
     ).toBeVisible();

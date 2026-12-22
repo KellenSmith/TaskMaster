@@ -3,17 +3,9 @@
 import { FC, use, useState, useTransition } from "react";
 import GlobalConstants from "../../GlobalConstants";
 import { useUserContext } from "../../context/UserContext";
-import {
-    Button,
-    Dialog,
-    Menu,
-    MenuItem,
-    MenuList,
-    Stack,
-    useMediaQuery,
-    useTheme,
-} from "@mui/material";
+import { Button, Menu, MenuItem, MenuList, Stack, useMediaQuery, useTheme } from "@mui/material";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import {
     cancelEvent,
     cloneEvent,
@@ -141,8 +133,14 @@ const EventActions: FC<IEventActions> = ({ eventPromise, locationsPromise, event
     };
 
     const cloneAction = async (formData: FormData) => {
-        await cloneEvent(event.id, formData);
-        return GlobalLanguageTranslations.successfulSave[language];
+        try {
+            await cloneEvent(event.id, formData);
+            // Left open, a second Save would clone again
+            setIsCloneEventDialogOpen(false);
+            return GlobalLanguageTranslations.successfulSave[language];
+        } catch {
+            throw new Error(GlobalLanguageTranslations.failedSave[language]);
+        }
     };
 
     const printParticipantList = async () => {
@@ -385,6 +383,9 @@ const EventActions: FC<IEventActions> = ({ eventPromise, locationsPromise, event
                     action={sendoutToEventUsers}
                     validationSchema={EmailSendoutSchema}
                     defaultValues={event}
+                    confirmText={SendoutLanguageTranslations.confirmSendMassEmail[language](
+                        recipientCount,
+                    )}
                 />
             </>
         );
@@ -429,23 +430,18 @@ const EventActions: FC<IEventActions> = ({ eventPromise, locationsPromise, event
                     )}
                 </MenuList>
             </Menu>
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
                 open={!!dialogOpen}
                 onClose={() => setDialogOpen(null)}
-                fullWidth
                 maxWidth="xl"
             >
                 {getDialogForm()}
-                <Button onClick={() => setDialogOpen(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
-            <Dialog
+            </FormDialog>
+            <FormDialog
                 fullScreen={isSmallScreen}
                 open={isCloneEventDialogOpen}
                 onClose={() => setIsCloneEventDialogOpen(false)}
-                fullWidth
                 maxWidth="xl"
             >
                 <Form
@@ -456,7 +452,7 @@ const EventActions: FC<IEventActions> = ({ eventPromise, locationsPromise, event
                     editable={true}
                     readOnly={false}
                 />
-            </Dialog>
+            </FormDialog>
         </>
     );
 };

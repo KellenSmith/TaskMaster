@@ -445,6 +445,25 @@ describe("EventActions", () => {
         await waitFor(() =>
             expect(cloneEvent).toHaveBeenCalledWith("event-1", expect.any(FormData)),
         );
+        // Left open, a second Save would clone the event again
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    });
+
+    it("shows failed save error and keeps the dialog open when clone fails", async () => {
+        vi.mocked(cloneEvent).mockRejectedValue(new Error("db exploded") as never);
+
+        await renderEventActions(buildCompleteEventOverrides());
+        await openActionMenu();
+        await userEvent.click(screen.getByRole("button", { name: "Clone event" }));
+
+        const dialog = screen.getByRole("dialog");
+        fireEvent.submit(dialog.querySelector("form") as HTMLFormElement);
+
+        await waitFor(() => expect(cloneEvent).toHaveBeenCalledTimes(1));
+        // Localized message, not the raw server error
+        expect(await screen.findByText("Failed to save")).toBeInTheDocument();
+        expect(screen.queryByText("db exploded")).not.toBeInTheDocument();
+        expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
 
     it("shows failed save error when edit form submit fails", async () => {
@@ -476,7 +495,31 @@ describe("EventActions", () => {
 
         const dialog = screen.getByRole("dialog");
         await userEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+        // Mass email asks "are you sure" first
+        await userEvent.click(await screen.findByRole("button", { name: "Proceed" }));
 
         expect(await screen.findByText("Failed to send mail")).toBeInTheDocument();
+    });
+
+    it("asks for confirmation with the recipient count before sending to participants", async () => {
+        vi.mocked(isUserAdmin).mockReturnValue(true);
+
+        await renderEventActions({
+            ...buildCompleteEventOverrides(),
+            tickets: [{ event_participants: [{ user_id: "u1" }, { user_id: "u2" }] }],
+            event_reserves: [{ user_id: "r1" }],
+            subject: "Hello",
+            content: "Body",
+        } as any);
+        await openActionMenu();
+        await userEvent.click(screen.getByRole("button", { name: "Send mail to participants" }));
+
+        const dialog = screen.getByRole("dialog");
+        await userEvent.click(within(dialog).getByRole("button", { name: "Send" }));
+
+        expect(
+            await screen.findByText("Are you sure you want to send this email to 3 recipients?"),
+        ).toBeInTheDocument();
+        expect(sendMassEmail).not.toHaveBeenCalled();
     });
 });

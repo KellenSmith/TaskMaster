@@ -1,9 +1,11 @@
 "use client";
 
-import { Button, Dialog, Divider, Stack, useMediaQuery, useTheme } from "@mui/material";
-import { use, useState, useTransition } from "react";
+import { Button, Divider, Stack, useMediaQuery, useTheme } from "@mui/material";
+import { use, useState } from "react";
 import LocationCard from "./LocationCard";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
+import ConfirmButton from "../../ui/ConfirmButton";
 import GlobalConstants from "../../GlobalConstants";
 import { LocationCreateSchema } from "../../lib/zod-schemas";
 import { createLocation, deleteLocation, updateLocation } from "../../lib/location-actions";
@@ -27,7 +29,6 @@ const LocationsDashboard = ({ locationsPromise }: LocationsDashboardProps) => {
     const locations = use(locationsPromise);
     const [editLocationId, setEditLocationId] = useState<string | null>(null);
     const [createNew, setCreateNew] = useState(false);
-    const [isPending, startTransition] = useTransition();
     const router = useRouter();
 
     const createLocationAction = async (formData: FormData) => {
@@ -51,16 +52,15 @@ const LocationsDashboard = ({ locationsPromise }: LocationsDashboardProps) => {
         }
     };
 
+    // ConfirmButton runs this inside its own transition and closes the dialog when it resolves
     const deleteLocationAction = async (locationId: string) => {
-        startTransition(async () => {
-            try {
-                await deleteLocation(locationId);
-                addNotification(GlobalLanguageTranslations.successfulDelete[language], "success");
-                router.refresh();
-            } catch {
-                addNotification(GlobalLanguageTranslations.failedDelete[language], "error");
-            }
-        });
+        try {
+            await deleteLocation(locationId);
+            addNotification(GlobalLanguageTranslations.successfulDelete[language], "success");
+            router.refresh();
+        } catch {
+            addNotification(GlobalLanguageTranslations.failedDelete[language], "error");
+        }
     };
 
     return (
@@ -81,33 +81,29 @@ const LocationsDashboard = ({ locationsPromise }: LocationsDashboardProps) => {
                                 location={location}
                                 renderedFields={RenderedFields[GlobalConstants.LOCATION]}
                             />
-                            <Button
-                                disabled={isPending}
-                                onClick={() => setEditLocationId(location.id)}
-                                fullWidth
-                            >
+                            <Button onClick={() => setEditLocationId(location.id)} fullWidth>
                                 {GlobalLanguageTranslations.edit[language]}
                             </Button>
-                            <Button
-                                fullWidth
-                                color="error"
+                            <ConfirmButton
+                                buttonProps={{ fullWidth: true, color: "error" }}
+                                confirmText={LanguageTranslations.areYouSureDeleteLocation[
+                                    language
+                                ](location.name)}
                                 onClick={() => deleteLocationAction(location.id)}
-                                disabled={isPending}
                             >
                                 {GlobalLanguageTranslations.delete[language]}
-                            </Button>
+                            </ConfirmButton>
                             <Divider />
                         </Stack>
                     ))}
             </Stack>
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
                 open={!!editLocationId || createNew}
                 onClose={() => {
                     setEditLocationId(null);
                     setCreateNew(false);
                 }}
-                fullWidth
             >
                 <Form
                     name={GlobalConstants.LOCATION}
@@ -121,10 +117,7 @@ const LocationsDashboard = ({ locationsPromise }: LocationsDashboardProps) => {
                     editable={true}
                     readOnly={false}
                 />
-                <Button onClick={() => setEditLocationId(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };

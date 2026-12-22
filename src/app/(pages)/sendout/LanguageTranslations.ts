@@ -36,6 +36,24 @@ const LanguageTranslations = {
         [Language.english]: "Failed to send mail",
         [Language.swedish]: "Kunde inte skicka mail",
     },
+    sentToRecipientsTitle: {
+        [Language.english]: (recipientCount: number) => `Sent to ${recipientCount} recipients`,
+        [Language.swedish]: (recipientCount: number) => `Skickat till ${recipientCount} mottagare`,
+    },
+    queuedForRecipientsTitle: {
+        [Language.english]: (recipientCount: number) => `Queued for ${recipientCount} recipients`,
+        [Language.swedish]: (recipientCount: number) => `I kö för ${recipientCount} mottagare`,
+    },
+    queuedListedNote: {
+        [Language.english]:
+            "The sendout is listed with the other jobs, where you can follow its progress.",
+        [Language.swedish]:
+            "Utskicket finns i listan med övriga jobb, där du kan följa hur det går.",
+    },
+    composeAnother: {
+        [Language.english]: "Compose another sendout",
+        [Language.swedish]: "Skriv ett nytt utskick",
+    },
 };
 
 export default LanguageTranslations;

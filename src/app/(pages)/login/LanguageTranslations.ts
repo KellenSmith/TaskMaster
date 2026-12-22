@@ -33,26 +33,6 @@ const LanguageTranslations = {
         [Language.english]: (email: string) =>
             `We have sent a sign-in link and a code to ${email}. Open the link on any device, or enter the code below to sign in here.`,
     },
-    enterCode: {
-        [Language.swedish]: "Inloggningskod",
-        [Language.english]: "Sign-in code",
-    },
-    codeCharacterLabel: {
-        [Language.swedish]: (position: number, total: number) =>
-            `Inloggningskod, tecken ${position} av ${total}`,
-        [Language.english]: (position: number, total: number) =>
-            `Sign-in code, character ${position} of ${total}`,
-    },
-    codeHelp: {
-        [Language.swedish]:
-            "Skriv eller klistra in de 8 tecknen från mejlet. Stora eller små bokstäver spelar ingen roll.",
-        [Language.english]:
-            "Type or paste the 8 characters from the email. Upper or lower case both work.",
-    },
-    codeIncomplete: {
-        [Language.swedish]: "Fyll i alla 8 tecknen från mejlet.",
-        [Language.english]: "Fill in all 8 characters from the email.",
-    },
     loginWithOtp: {
         [Language.swedish]: "Logga in med kod",
         [Language.english]: "Sign in with code",

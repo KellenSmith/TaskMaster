@@ -1,15 +1,6 @@
 "use client";
 import { use, useMemo, useState } from "react";
-import {
-    Stack,
-    Typography,
-    useTheme,
-    Tab,
-    Tabs,
-    useMediaQuery,
-    Button,
-    Dialog,
-} from "@mui/material";
+import { Stack, Typography, useTheme, Tab, Tabs, useMediaQuery, Button } from "@mui/material";
 import { useUserContext } from "../../context/UserContext";
 import { createAndRedirectToOrder } from "../../lib/order-actions";
 import {
@@ -22,6 +13,7 @@ import {
 import { isUserAdmin } from "../../lib/utils";
 import ProductCard from "../../ui/shop/ProductCard";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import { allowRedirectException } from "../../ui/utils";
 import { useNotificationContext } from "../../context/NotificationContext";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -307,7 +299,7 @@ const ShopDashboard = ({ productsPromise }: ShopDashboardProps) => {
                 </Stack>
             </ErrorBoundarySuspense>
 
-            <Dialog
+            <FormDialog
                 fullScreen={isSmall}
                 open={dialogOpen}
                 onClose={() => {
@@ -315,7 +307,6 @@ const ShopDashboard = ({ productsPromise }: ShopDashboardProps) => {
                     setEditingProductId(null);
                 }}
                 maxWidth="xl"
-                fullWidth
             >
                 <Form
                     name={
@@ -329,15 +320,7 @@ const ShopDashboard = ({ productsPromise }: ShopDashboardProps) => {
                     readOnly={false}
                     editable={false}
                 />
-                <Button
-                    onClick={() => {
-                        setDialogOpen(false);
-                        setEditingProductId(null);
-                    }}
-                >
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </Stack>
     );
 };

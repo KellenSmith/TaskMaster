@@ -151,7 +151,7 @@ describe("ApplyPage", () => {
         const otpFormData = vi.mocked(loginWithOtp).mock.calls[0][0];
         expect(Object.fromEntries(otpFormData)).toEqual({
             email: formData.email,
-            code: "ABCD-EFGH",
+            code: "ABCDEFGH",
         });
     });
 

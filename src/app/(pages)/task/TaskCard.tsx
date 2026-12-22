@@ -7,7 +7,6 @@ import {
     Chip,
     Box,
     Tooltip,
-    Dialog,
     Avatar,
     useTheme,
     useMediaQuery,
@@ -20,6 +19,7 @@ import { useRouter } from "next/navigation";
 import { FC, use, useState } from "react";
 import GlobalLanguageTranslations from "../../GlobalLanguageTranslations";
 import Form from "../../ui/form/Form";
+import FormDialog from "../../ui/form/FormDialog";
 import { ContactMemberSchema, TaskUpdateSchema } from "../../lib/zod-schemas";
 import { contactTaskMember, deleteTask, updateTaskById } from "../../lib/task-actions";
 import { getUserSelectOptions } from "../../ui/form/FieldCfg";
@@ -363,23 +363,17 @@ const TaskCard: FC<TaskCardProps> = ({ taskPromise, skillBadgesPromise, activeMe
                     </Stack>
                 </CardContent>
             </Card>
-            <Dialog
+            <FormDialog
                 fullScreen={isSmallScreen}
-                fullWidth
                 maxWidth="xl"
                 open={editDialogOpen || !!messageRecipientId}
-                onClose={() => setEditDialogOpen(false)}
+                onClose={() => {
+                    setEditDialogOpen(false);
+                    setMessageRecipientId(null);
+                }}
             >
                 {getDialogForm()}
-                <Button
-                    onClick={() => {
-                        setEditDialogOpen(false);
-                        setMessageRecipientId(null);
-                    }}
-                >
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </>
     );
 };

@@ -97,14 +97,14 @@ describe("LoginPage", () => {
             ).toBeInTheDocument();
         });
 
-        it("signs in through the server action with the normalised code", async () => {
+        it("signs in through the server action with the typed code and the email", async () => {
             await goToCodeStep();
 
             await submitCode("abcd efgh");
 
             expect(vi.mocked(loginWithOtp)).toHaveBeenCalledTimes(1);
             const formData = vi.mocked(loginWithOtp).mock.calls[0][0];
-            expect(Object.fromEntries(formData)).toEqual({ email: testEmail, code: "ABCD-EFGH" });
+            expect(Object.fromEntries(formData)).toEqual({ email: testEmail, code: "ABCDEFGH" });
         });
 
         it("asks for all 8 characters without trying an incomplete code", async () => {
@@ -167,9 +167,7 @@ describe("LoginPage", () => {
 
                 reload();
 
-                expect(
-                    await screen.findByRole("textbox", { name: /email/i }),
-                ).toBeInTheDocument();
+                expect(await screen.findByRole("textbox", { name: /email/i })).toBeInTheDocument();
                 expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
             });
 
@@ -179,9 +177,7 @@ describe("LoginPage", () => {
 
                 reload();
 
-                expect(
-                    await screen.findByRole("textbox", { name: /email/i }),
-                ).toBeInTheDocument();
+                expect(await screen.findByRole("textbox", { name: /email/i })).toBeInTheDocument();
                 expect(screen.queryByText("Check your email")).not.toBeInTheDocument();
             });
         });

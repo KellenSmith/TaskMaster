@@ -37,7 +37,7 @@ export async function editOrganizationSettings(
     )
         throw new Error("Document upload did not return a URL.");
     trackBlob(result.url);
-    await expect(page.getByText("Updated organization settings", { exact: true })).toBeVisible();
+    await expect(page.getByText("Saved", { exact: true })).toBeVisible();
     return result.url;
 }
 

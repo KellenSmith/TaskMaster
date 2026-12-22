@@ -1,6 +1,4 @@
 import {
-    Button,
-    Dialog,
     Divider,
     IconButton,
     Paper,
@@ -12,6 +10,7 @@ import {
 import GlobalConstants from "../../GlobalConstants";
 import { createTask, updateTaskById } from "../../lib/task-actions";
 import Form from "../form/Form";
+import FormDialog from "../form/FormDialog";
 import { Dispatch, SetStateAction, use, useMemo, useState } from "react";
 import { Add } from "@mui/icons-material";
 import { getUserSelectOptions, stringsToSelectOptions } from "../form/FieldCfg";
@@ -209,8 +208,7 @@ const DroppableColumn = ({
                     ))}
                 </Stack>
             </Paper>
-            <Dialog
-                fullWidth
+            <FormDialog
                 maxWidth="xl"
                 fullScreen={isSmallScreen}
                 open={!!taskFormDefaultValues}
@@ -252,10 +250,7 @@ const DroppableColumn = ({
                     readOnly={false}
                     editable={false}
                 />
-                <Button onClick={() => setTaskFormDefaultValues(null)}>
-                    {GlobalLanguageTranslations.cancel[language]}
-                </Button>
-            </Dialog>
+            </FormDialog>
         </>
     );
 };

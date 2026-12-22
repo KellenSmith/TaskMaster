@@ -114,6 +114,34 @@ const LanguageTranslations = {
         [Language.english]: "Error in field",
         [Language.swedish]: "Fel i fältet",
     },
+    unknownValidationError: {
+        [Language.english]: "The form could not be validated",
+        [Language.swedish]: "Formuläret kunde inte valideras",
+    },
+    formActionUnavailable: {
+        [Language.english]: "The form could not be submitted. Please try again.",
+        [Language.swedish]: "Formuläret kunde inte skickas. Försök igen.",
+    },
+    fileUploadFailed: {
+        [Language.english]: "File upload failed",
+        [Language.swedish]: "Filuppladdningen misslyckades",
+    },
+    fileTooLarge: {
+        [Language.english]: (maxMb: number) => `The file is too large. Maximum size is ${maxMb} MB`,
+        [Language.swedish]: (maxMb: number) =>
+            `Filen är för stor. Största tillåtna storlek är ${maxMb} MB`,
+    },
+    fileTypeNotAllowed: {
+        [Language.english]: (allowed: string) => `File type not allowed. Allowed types: ${allowed}`,
+        [Language.swedish]: (allowed: string) =>
+            `Filtypen är inte tillåten. Tillåtna typer: ${allowed}`,
+    },
+    fileExtensionNotAllowed: {
+        [Language.english]: (allowed: string) =>
+            `File extension not allowed. Allowed extensions: ${allowed}`,
+        [Language.swedish]: (allowed: string) =>
+            `Filändelsen är inte tillåten. Tillåtna filändelser: ${allowed}`,
+    },
     confirm: {
         [Language.english]: "Confirm",
         [Language.swedish]: "Bekräfta",
@@ -121,6 +149,22 @@ const LanguageTranslations = {
     areYouSure: {
         [Language.english]: "Are you sure?",
         [Language.swedish]: "Är du säker?",
+    },
+    discardChangesTitle: {
+        [Language.english]: "Discard changes?",
+        [Language.swedish]: "Kasta ändringarna?",
+    },
+    discardChangesBody: {
+        [Language.english]: "You have unsaved changes. Close without saving?",
+        [Language.swedish]: "Du har osparade ändringar. Stäng utan att spara?",
+    },
+    keepEditing: {
+        [Language.english]: "Keep editing",
+        [Language.swedish]: "Fortsätt redigera",
+    },
+    discard: {
+        [Language.english]: "Discard",
+        [Language.swedish]: "Kasta",
     },
     proceed: {
         [Language.english]: "Proceed",
@@ -149,6 +193,22 @@ const LanguageTranslations = {
     noRowSelected: {
         [Language.english]: "No row selected",
         [Language.swedish]: "Ingen rad vald",
+    },
+    codeCharacterLabel: {
+        [Language.swedish]: (position: number, total: number) =>
+            `Inloggningskod, tecken ${position} av ${total}`,
+        [Language.english]: (position: number, total: number) =>
+            `Sign-in code, character ${position} of ${total}`,
+    },
+    codeHelp: {
+        [Language.swedish]:
+            "Skriv eller klistra in de 8 tecknen från mejlet. Stora eller små bokstäver spelar ingen roll.",
+        [Language.english]:
+            "Type or paste the 8 characters from the email. Upper or lower case both work.",
+    },
+    codeIncomplete: {
+        [Language.swedish]: "Fyll i alla 8 tecknen från mejlet.",
+        [Language.english]: "Fill in all 8 characters from the email.",
     },
 };
 
